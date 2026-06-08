@@ -1,0 +1,160 @@
+{
+  "projects": [
+    {
+      "id": 1,
+      "project_code": "PRJ-2024-001",
+      "name": "新能源电池生产线A",
+      "type": "production",
+      "product_type": "battery",
+      "capacity": 500,
+      "capacity_unit": "台/月",
+      "start_date": "2024-01-15",
+      "end_date": "2024-06-30",
+      "progress": 75,
+      "status": "进行中",
+      "department": "生产一部",
+      "manager": "张三",
+      "priority": "high",
+      "notes": "关键项目，需优先保障",
+      "created_at": "2024-01-10T08:00:00Z",
+      "updated_at": "2024-03-15T10:30:00Z"
+    },
+    {
+      "id": 2,
+      "project_code": "PRJ-2024-002",
+      "name": "光伏组件自动化改造",
+      "type": "upgrade",
+      "product_type": "solar_panel",
+      "capacity": 300,
+      "capacity_unit": "套/月",
+      "start_date": "2024-02-01",
+      "end_date": "2024-08-31",
+      "progress": 40,
+      "status": "进行中",
+      "department": "技术部",
+      "manager": "李四",
+      "priority": "medium",
+      "notes": "自动化升级项目",
+      "created_at": "2024-01-20T09:00:00Z",
+      "updated_at": "2024-03-10T14:20:00Z"
+    },
+    {
+      "id": 3,
+      "project_code": "PRJ-2024-003",
+      "name": "储能系统研发",
+      "type": "rd",
+      "product_type": "energy_storage",
+      "capacity": 50,
+      "capacity_unit": "套/月",
+      "start_date": "2024-03-01",
+      "end_date": "2024-12-31",
+      "progress": 20,
+      "status": "规划中",
+      "department": "研发中心",
+      "manager": "王五",
+      "priority": "high",
+      "notes": "新产品的研发项目",
+      "created_at": "2024-02-15T10:00:00Z",
+      "updated_at": "2024-03-01T08:00:00Z"
+    },
+    {
+      "id": 4,
+      "project_code": "PRJ-2024-004",
+      "name": "风电变流器维护",
+      "type": "maintenance",
+      "product_type": "wind_converter",
+      "capacity": 100,
+      "capacity_unit": "台/月",
+      "start_date": "2024-01-01",
+      "end_date": "2024-12-31",
+      "progress": 60,
+      "status": "进行中",
+      "department": "运维部",
+      "manager": "赵六",
+      "priority": "low",
+      "notes": "年度维护计划",
+      "created_at": "2023-12-20T16:00:00Z",
+      "updated_at": "2024-03-12T11:00:00Z"
+    },
+    {
+      "id": 5,
+      "project_code": "PRJ-2024-005",
+      "name": "智能电网控制系统",
+      "type": "production",
+      "product_type": "smart_grid",
+      "capacity": 200,
+      "capacity_unit": "套/月",
+      "start_date": "2024-04-01",
+      "end_date": "2024-09-30",
+      "progress": 0,
+      "status": "规划中",
+      "department": "生产二部",
+      "manager": "钱七",
+      "priority": "medium",
+      "notes": "待启动项目",
+      "created_at": "2024-03-01T09:00:00Z",
+      "updated_at": "2024-03-01T09:00:00Z"
+    }
+  ],
+  "manpower": [
+    {
+      "id": 1,
+      "employee_id": "EMP001",
+      "name": "张三",
+      "department": "生产一部",
+      "position": "项目经理",
+      "skills": ["项目管理", "电池技术"],
+      "availability": 0.8,
+      "current_projects": ["PRJ-2024-001"],
+      "created_at": "2024-01-01T00:00:00Z"
+    },
+    {
+      "id": 2,
+      "employee_id": "EMP002",
+      "name": "李四",
+      "department": "技术部",
+      "position": "技术主管",
+      "skills": ["自动化", "机械设计"],
+      "availability": 0.9,
+      "current_projects": ["PRJ-2024-002"],
+      "created_at": "2024-01-01T00:00:00Z"
+    },
+    {
+      "id": 3,
+      "employee_id": "EMP003",
+      "name": "王五",
+      "department": "研发中心",
+      "position": "研发工程师",
+      "skills": ["软件开发", "嵌入式系统"],
+      "availability": 1.0,
+      "current_projects": ["PRJ-2024-003"],
+      "created_at": "2024-01-01T00:00:00Z"
+    }
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "code": "DEPT001",
+      "name": "生产一部",
+      "manager": "张三",
+      "total_capacity": 1000,
+      "employee_count": 50
+    },
+    {
+      "id": 2,
+      "code": "DEPT002",
+      "name": "技术部",
+      "manager": "李四",
+      "total_capacity": 800,
+      "employee_count": 40
+    },
+    {
+      "id": 3,
+      "code": "DEPT003",
+      "name": "研发中心",
+      "manager": "王五",
+      "total_capacity": 600,
+      "employee_count": 30
+    }
+  ]
+}

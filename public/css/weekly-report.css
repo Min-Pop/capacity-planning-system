@@ -1,0 +1,348 @@
+﻿/* 周次选择器 */
+    .week-selector {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      background: rgba(30, 41, 59, 0.7);
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    
+    .week-selector label {
+      font-weight: 500;
+      color: #94a3b8;
+    }
+    
+    .week-selector select {
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      color: #f1f5f9;
+      min-width: 140px;
+    }
+    
+    .compare-btn {
+      margin-left: auto;
+      padding: 8px 20px;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    
+    .compare-btn:hover {
+      opacity: 0.9;
+    }
+    
+    /* 变化统计卡片 */
+    .change-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    
+    .change-card {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    
+    .change-card.added { border-top: 3px solid #10b981; }
+    .change-card.removed { border-top: 3px solid #ef4444; }
+    .change-card.delayed { border-top: 3px solid #f59e0b; }
+    .change-card.advanced { border-top: 3px solid #38bdf8; }
+    .change-card.unchanged { border-top: 3px solid #64748b; }
+    
+    .change-card .label {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    
+    .change-card .value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    
+    /* 区域分组 */
+    .region-section {
+      margin-bottom: 24px;
+    }
+    
+    .region-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(56, 189, 248, 0.1);
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    
+    .region-header h3 {
+      margin: 0;
+      color: #38bdf8;
+      font-size: 16px;
+    }
+    
+    .region-header .badge {
+      padding: 2px 10px;
+      background: rgba(56, 189, 248, 0.2);
+      border-radius: 12px;
+      font-size: 12px;
+      color: #38bdf8;
+    }
+    
+    /* 变化表格 - 带冻结表头 */
+    .table-container {
+      max-height: 800px;
+      overflow-y: auto;
+      overflow-x: auto;
+      position: relative;
+    }
+    
+    .change-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    
+    .change-table th,
+    .change-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .change-table th {
+      background: rgba(15, 23, 42, 0.95);
+      font-weight: 500;
+      color: #94a3b8;
+      font-size: 13px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+    
+    .change-table th:last-child,
+    .change-table td:last-child {
+      white-space: normal;
+      min-width: 400px;
+    }
+    
+    .change-table td {
+      color: #f1f5f9;
+    }
+    
+    .change-table tr:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+    
+    /* 变化标记 */
+    .change-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    
+    .change-tag.added {
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+    }
+    
+    .change-tag.removed {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+    
+    .change-tag.delayed {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+    
+    .change-tag.advanced {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+    
+    .change-tag.unchanged {
+      background: rgba(100, 116, 139, 0.15);
+      color: #64748b;
+    }
+    
+    /* 日期对比 */
+    .date-compare {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    
+    .date-old {
+      font-size: 12px;
+      color: #64748b;
+      text-decoration: line-through;
+    }
+    
+    .date-new {
+      font-size: 13px;
+      color: #f1f5f9;
+    }
+    
+    .date-diff {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 2px;
+    }
+    
+    .date-diff.delayed {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+    
+    .date-diff.advanced {
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+    }
+    
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 48px;
+      color: #64748b;
+    }
+    
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    
+    /* 导出按钮 */
+    .export-actions {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    
+    .export-btn {
+      padding: 10px 20px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      color: #38bdf8;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .export-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+    
+    /* ========== 节点小卡片 ========== */
+    .node-card {
+      display: inline-flex;
+      flex-direction: column;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      margin: 4px;
+      min-width: 140px;
+      transition: all 0.2s;
+    }
+    
+    .node-card:hover {
+      background: rgba(15, 23, 42, 0.8);
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+    
+    .node-card.delayed {
+      border-left: 3px solid #f59e0b;
+    }
+    
+    .node-card.advanced {
+      border-left: 3px solid #10b981;
+    }
+    
+    .node-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    
+    .node-card-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #f1f5f9;
+    }
+    
+    .node-card-badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    
+    .node-card.delayed .node-card-badge {
+      background: rgba(245, 158, 11, 0.2);
+      color: #f59e0b;
+    }
+    
+    .node-card.advanced .node-card-badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+    }
+    
+    .node-card-dates {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    
+    .node-card-dates .date-old {
+      color: #64748b;
+      text-decoration: line-through;
+    }
+    
+    .node-card-dates .arrow {
+      color: #475569;
+      font-size: 11px;
+    }
+    
+    .node-card-dates .date-new {
+      color: #f1f5f9;
+    }
+    
+    /* ========== 阶段标签 ========== */
+    .phase-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 4px;
+      font-size: 11px;
+      color: #38bdf8;
+      margin: 2px;
+    }

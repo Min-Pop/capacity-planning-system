@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.venv/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!*.env.template
+
+# Data files
+data/
+uploads/*.xlsx
+uploads/*.xls
+uploads/*.xlsm
+*.xlsx
+*.xls
+*.xlsm
+analyze-check.json
+analyze-result.json
+*.db
+*.sqlite
+
+# Generated builds and test artifacts
+client/dist/
+public/dist/
+coverage/
+test-results/
+test-screenshots/
+test-screenshots-*/
+test-console/
+playwright-report/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temp files
+*.tmp
+*.temp
+tmp_*
+xlsx_extract/
