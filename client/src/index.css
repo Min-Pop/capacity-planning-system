@@ -429,6 +429,13 @@
   .tech-table tbody tr:hover td {
     color: var(--text-primary);
   }
+
+  /* 人力阶段负荷明细表格 - 表头与数据居中对齐 */
+  .manpower-detail-table th,
+  .manpower-detail-table td {
+    text-align: center;
+    vertical-align: middle;
+  }
   
   /* 交付计划表格 - 竖排表头 */
   .delivery-plan-table th {
