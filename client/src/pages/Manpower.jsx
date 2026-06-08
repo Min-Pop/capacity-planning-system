@@ -521,20 +521,20 @@ export function Manpower() {
                         <table className="tech-table">
                             <thead className="sticky top-0 z-10">
                                 <tr>
-                                    <th>阶段</th>
-                                    <th className="text-right">平均需求(人/天)</th>
-                                    <th className="text-right">峰值需求(人/天)</th>
-                                    <th className="text-right">可用配置</th>
-                                    <th className="text-right">负荷率</th>
-                                    <th className="text-right">超负荷天数</th>
-                                    <th>状态</th>
+                                    <th className="text-center">阶段</th>
+                                    <th className="text-center">平均需求(人/天)</th>
+                                    <th className="text-center">峰值需求(人/天)</th>
+                                    <th className="text-center">可用配置</th>
+                                    <th className="text-center">负荷率</th>
+                                    <th className="text-center">超负荷天数</th>
+                                    <th className="text-center">状态</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {Object.entries(summary).map(([stage, info]) => (
                                     <tr key={stage}>
-                                        <td>
-                                            <span className="inline-flex items-center gap-2">
+                                        <td className="text-center">
+                                            <span className="inline-flex items-center justify-center gap-2">
                                                 <span
                                                     className="w-2 h-2 rounded-full"
                                                     style={{ backgroundColor: STAGE_COLORS[stage] }}
@@ -542,20 +542,20 @@ export function Manpower() {
                                                 {STAGE_LABELS[stage] || stage}
                                             </span>
                                         </td>
-                                        <td className="text-right">{formatValue(info.avg)}</td>
-                                        <td className="text-right">{formatValue(info.max)}</td>
-                                        <td className="text-right">{formatValue(info.available)}</td>
-                                        <td className={`text-right ${info.loadRate > 100 ? 'text-[#ff3366]' : 'text-[#00ff88]'}`}>
+                                        <td className="text-center">{formatValue(info.avg)}</td>
+                                        <td className="text-center">{formatValue(info.max)}</td>
+                                        <td className="text-center">{formatValue(info.available)}</td>
+                                        <td className={`text-center ${info.loadRate > 100 ? 'text-[#ff3366]' : 'text-[#00ff88]'}`}>
                                             {info.loadRate}%
                                         </td>
-                                        <td className="text-right">{info.overloadDays}</td>
-                                        <td>
+                                        <td className="text-center">{info.overloadDays}</td>
+                                        <td className="text-center">
                                             {info.loadRate > 100 ? (
-                                                <span className="px-2 py-0.5 rounded text-xs bg-[rgba(255,51,102,0.15)] text-[#ff3366]">超负荷</span>
+                                                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs bg-[rgba(255,51,102,0.15)] text-[#ff3366]">超负荷</span>
                                             ) : info.loadRate > 80 ? (
-                                                <span className="px-2 py-0.5 rounded text-xs bg-[rgba(245,158,11,0.15)] text-[#f59e0b]">紧张</span>
+                                                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs bg-[rgba(245,158,11,0.15)] text-[#f59e0b]">紧张</span>
                                             ) : (
-                                                <span className="px-2 py-0.5 rounded text-xs bg-[rgba(0,255,136,0.15)] text-[#00ff88]">正常</span>
+                                                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs bg-[rgba(0,255,136,0.15)] text-[#00ff88]">正常</span>
                                             )}
                                         </td>
                                     </tr>
