@@ -431,6 +431,10 @@
   }
   
   /* 交付计划表格 - 竖排表头 */
+  .delivery-plan-table {
+    table-layout: fixed;
+  }
+
   .delivery-plan-table th {
     padding: 0.5rem 0.25rem;
     vertical-align: middle;

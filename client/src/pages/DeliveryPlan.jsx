@@ -309,7 +309,7 @@ export function DeliveryPlan() {
             {/* 交付计划表格 */}
             <Card glow className="overflow-hidden">
         <div className="overflow-x-auto">
-                    <table className="tech-table text-xs delivery-plan-table">
+                    <table className="tech-table text-xs delivery-plan-table" style={{ tableLayout: 'fixed' }}>
             <thead>
                             <tr className="bg-[rgba(0,212,255,0.05)]">
                 <th className="w-12">
@@ -333,12 +333,12 @@ export function DeliveryPlan() {
                 <th className="w-24">
                                     <div className="vertical-header">机型</div>
                 </th>
-                <th className="min-w-[90px] text-center text-[#00d4ff]">BOM清单</th>
-                <th className="min-w-[80px] text-center text-[#f59e0b]">齐料</th>
-                <th className="min-w-[90px] text-center text-[#00d4ff]">机装开始</th>
-                <th className="min-w-[90px] text-center text-[#00ff88]">机装完成</th>
-                <th className="min-w-[90px] text-center text-[#a78bfa]">调试完成</th>
-                <th className="min-w-[90px] text-center text-[#f59e0b]">计划出货</th>
+                <th className="w-[90px] text-center text-[#00d4ff]">BOM清单</th>
+                <th className="w-[80px] text-center text-[#f59e0b]">齐料</th>
+                <th className="w-[90px] text-center text-[#00d4ff]">机装开始</th>
+                <th className="w-[90px] text-center text-[#00ff88]">机装完成</th>
+                <th className="w-[90px] text-center text-[#a78bfa]">调试完成</th>
+                <th className="w-[90px] text-center text-[#f59e0b]">计划出货</th>
                             </tr>
             </thead>
             <tbody>
@@ -369,24 +369,24 @@ export function DeliveryPlan() {
                                             onClick={() => fetchProjectHistory(project)}
                                             title="点击查看历史基线"
                     >
-                                            <td className="text-center text-[#64748b]">{project.seq_no || index + 1}</td>
-                                            <td className="font-medium text-[11px]">{project.customer || '-'}</td>
-                                            <td className="text-[#94a3b8] text-[10px]">{project.region || '-'}</td>
-                                            <td className="text-[#94a3b8] text-[10px]">{project.line || '-'}</td>
-                                            <td className="text-[#94a3b8] text-[10px]">{project.base || '-'}</td>
-                                            <td className="font-mono text-[#00d4ff] text-[11px]">
+                                            <td className="w-12 text-center text-[#64748b]">{project.seq_no || index + 1}</td>
+                                            <td className="w-14 text-center font-medium text-[11px]">{project.customer || '-'}</td>
+                                            <td className="w-10 text-center text-[#94a3b8] text-[10px]">{project.region || '-'}</td>
+                                            <td className="w-20 text-center text-[#94a3b8] text-[10px]">{project.line || '-'}</td>
+                                            <td className="w-16 text-center text-[#94a3b8] text-[10px]">{project.base || '-'}</td>
+                                            <td className="w-28 text-center font-mono text-[#00d4ff] text-[11px]">
                         {project.contract_no}
                                             </td>
-                                            <td className="max-w-[120px] truncate" title={project.process_name}>
+                                            <td className="w-24 text-center max-w-[120px] truncate" title={project.process_name}>
                         {project.process_name}
                                             </td>
-                                            
-                                            <td className="text-center text-[#00d4ff]">{formatDate(project.design_end)}</td>
-                                            <td className="text-center text-[#f59e0b]">{formatDate(project.purchase_end)}</td>
-                                            <td className="text-center text-[#00d4ff]">{formatDate(project.machine_install_start)}</td>
-                                            <td className="text-center text-[#00ff88]">{formatDate(project.machine_install_end)}</td>
-                                            <td className="text-center text-[#a78bfa]">{formatDate(project.debug_end)}</td>
-                                            <td className="text-center text-[#f59e0b]">{formatDate(project.ship_plan_date)}</td>
+
+                                            <td className="w-[90px] text-center text-[#00d4ff]">{formatDate(project.design_end)}</td>
+                                            <td className="w-[80px] text-center text-[#f59e0b]">{formatDate(project.purchase_end)}</td>
+                                            <td className="w-[90px] text-center text-[#00d4ff]">{formatDate(project.machine_install_start)}</td>
+                                            <td className="w-[90px] text-center text-[#00ff88]">{formatDate(project.machine_install_end)}</td>
+                                            <td className="w-[90px] text-center text-[#a78bfa]">{formatDate(project.debug_end)}</td>
+                                            <td className="w-[90px] text-center text-[#f59e0b]">{formatDate(project.ship_plan_date)}</td>
                     </tr>
                 ))
                             )}
