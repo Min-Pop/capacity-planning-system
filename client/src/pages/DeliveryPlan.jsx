@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card';
+import { calculateStage, STAGE_COLORS, STAGE_LABELS } from '../utils/stageUtils';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
@@ -131,21 +132,46 @@ export function DeliveryPlan() {
             if (!filters.bases.includes(p.base)) return false;
     }
     
-    // 阶段过滤
+    // 阶段过滤（复用系统统一的阶段计算逻辑）
     if (filters.stage && filters.stage !== 'all') {
-            const stageMap = {
-        'design': p.design_end && !p.purchase_end,
-        'purchase': p.purchase_end && !p.machine_install_start,
-        'machine': p.machine_install_start && !p.machine_install_end,
-        'elec': p.elec_install_start && !p.elec_install_end,
-        'debug': p.debug_start && !p.debug_end,
-        'ship': p.ship_plan_date && !p.ship_ready_date
+            const projectStage = calculateStage(p);
+            const stageFilterMap = {
+        'design': ['pending_design', 'design'],
+        'purchase': ['purchase'],
+        'machine': ['machine'],
+        'elec': ['elec'],
+        'debug': ['debug', 'fat'],
+        'ship': ['ship', 'done']
             };
-            if (!stageMap[filters.stage]) return false;
+            const allowedStages = stageFilterMap[filters.stage] || [filters.stage];
+            if (!allowedStages.includes(projectStage)) return false;
     }
     
     return true;
     });
+
+    // 阶段统计（复用系统统一的阶段计算逻辑，互斥且总和等于总项目数）
+    const stageCounts = filteredProjects.reduce((acc, p) => {
+            const stage = calculateStage(p);
+            acc[stage] = (acc[stage] || 0) + 1;
+            return acc;
+    }, {});
+
+    const stats = [
+            { key: 'total', label: '总项目数', count: filteredProjects.length, color: '#ffffff' },
+            { key: 'design', label: '设计中', count: (stageCounts.pending_design || 0) + (stageCounts.design || 0), color: STAGE_COLORS.design },
+            { key: 'purchase', label: '采购中', count: stageCounts.purchase || 0, color: STAGE_COLORS.purchase },
+            { key: 'machine', label: '机装中', count: stageCounts.machine || 0, color: STAGE_COLORS.machine },
+            { key: 'elec', label: '电装中', count: stageCounts.elec || 0, color: STAGE_COLORS.elec },
+            { key: 'debug', label: '调试中', count: (stageCounts.debug || 0) + (stageCounts.fat || 0), color: STAGE_COLORS.debug },
+            { key: 'ship', label: '待出货', count: (stageCounts.ship || 0) + (stageCounts.done || 0), color: STAGE_COLORS.ship }
+    ];
+
+    // 验证：阶段总和必须等于总项目数
+    const stageSum = stats.slice(1).reduce((sum, s) => sum + s.count, 0);
+    if (stageSum !== filteredProjects.length && filteredProjects.length > 0) {
+            console.warn('阶段统计总和与总项目数不一致:', stageSum, '!==', filteredProjects.length);
+    }
 
     // 格式化日期显示
     const formatDate = (dateStr) => {
@@ -263,47 +289,24 @@ export function DeliveryPlan() {
         </div>
             </Card>
 
-            {/* 统计卡片 */}
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        <Card variant="primary" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">总项目数</div>
-                    <div className="text-2xl font-bold text-white">{filteredProjects.length}</div>
-        </Card>
-        <Card variant="success" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">BOM计划</div>
-                    <div className="text-2xl font-bold text-[#00ff88]">
-            {filteredProjects.filter(p => p.design_end).length}
-                    </div>
-        </Card>
-        <Card variant="warning" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">齐料计划</div>
-                    <div className="text-2xl font-bold text-[#f59e0b]">
-            {filteredProjects.filter(p => p.purchase_end).length}
-                    </div>
-        </Card>
-        <Card variant="primary" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">机装计划</div>
-                    <div className="text-2xl font-bold text-[#00d4ff]">
-            {filteredProjects.filter(p => p.machine_install_start).length}
-                    </div>
-        </Card>
-        <Card variant="accent" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">调试计划</div>
-                    <div className="text-2xl font-bold text-[#a78bfa]">
-            {filteredProjects.filter(p => p.debug_end).length}
-                    </div>
-        </Card>
-        <Card variant="success" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">本月计划出货</div>
-                    <div className="text-2xl font-bold text-[#00ff88]">
-            {filteredProjects.filter(p => {
-                            if (!p.ship_plan_date) return false;
-                            const shipDate = new Date(p.ship_plan_date);
-                            const now = new Date();
-                            return shipDate.getMonth() === now.getMonth() && shipDate.getFullYear() === now.getFullYear();
-            }).length}
-                    </div>
-        </Card>
+            {/* 统计卡片 - 复用系统统一的阶段计算逻辑，互斥且总和等于总项目数 */}
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+        {stats.map(stat => (
+                    <Card 
+            key={stat.key} 
+            variant={stat.key === 'total' ? 'primary' : 'default'} 
+            className="p-4"
+            style={{ borderTop: `3px solid ${stat.color}` }}
+                    >
+            <div className="text-xs text-[#94a3b8]">{stat.label}</div>
+            <div 
+                className="text-2xl font-bold" 
+                style={{ color: stat.key === 'total' ? '#ffffff' : stat.color }}
+            >
+                {stat.count}
+            </div>
+                    </Card>
+        ))}
             </div>
 
             {/* 交付计划表格 */}

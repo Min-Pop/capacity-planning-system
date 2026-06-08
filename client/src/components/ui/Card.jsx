@@ -258,9 +258,9 @@ export function MultiSelect({
         <span className="text-[#64748b]">{isOpen ? '▲' : '▼'}</span>
             </button>
             
-            {/* 下拉面板 */}
+            {/* 下拉面板 - 使用极高 z-index 确保不被任何父容器或下方元素遮挡 */}
             {isOpen && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto">
+        <div className="absolute z-[9999] top-full left-0 right-0 mt-1 py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto">
                     {/* 操作按钮 */}
                     <div className="flex gap-2 px-3 pb-2 mb-2 border-b border-[rgba(255,255,255,0.05)]">
             <button
