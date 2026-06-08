@@ -1,0 +1,13 @@
+6ea1764f1a82b0c910874765cf1cc07b
+/**
+ * 阶段计算模块 —— 统一使用 stageUtils
+ * @module stats/stage
+ */
+
+const {
+  calculateStage
+} = require('../../utils/stageUtils');
+module.exports = {
+  calculateStage
+};
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJjYWxjdWxhdGVTdGFnZSIsInJlcXVpcmUiLCJtb2R1bGUiLCJleHBvcnRzIl0sInNvdXJjZXMiOlsic3RhZ2UuanMiXSwic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiDpmLbmrrXorqHnrpfmqKHlnZcg4oCU4oCUIOe7n+S4gOS9v+eUqCBzdGFnZVV0aWxzXG4gKiBAbW9kdWxlIHN0YXRzL3N0YWdlXG4gKi9cblxuY29uc3QgeyBjYWxjdWxhdGVTdGFnZSB9ID0gcmVxdWlyZSgnLi4vLi4vdXRpbHMvc3RhZ2VVdGlscycpO1xuXG5tb2R1bGUuZXhwb3J0cyA9IHtcbiAgICBjYWxjdWxhdGVTdGFnZSxcbn07XG4iXSwibWFwcGluZ3MiOiJBQUFBO0FBQ0E7QUFDQTtBQUNBOztBQUVBLE1BQU07RUFBRUE7QUFBZSxDQUFDLEdBQUdDLE9BQU8sQ0FBQyx3QkFBd0IsQ0FBQztBQUU1REMsTUFBTSxDQUFDQyxPQUFPLEdBQUc7RUFDYkg7QUFDSixDQUFDIiwiaWdub3JlTGlzdCI6W119

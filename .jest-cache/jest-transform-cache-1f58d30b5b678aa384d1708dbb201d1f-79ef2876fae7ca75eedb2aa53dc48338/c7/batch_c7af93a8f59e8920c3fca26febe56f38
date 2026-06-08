@@ -1,0 +1,41 @@
+a600300da6d3a97087f15bd7f6b239d0
+/**
+ * 批量操作模块
+ * @module manpower/batch
+ */
+
+const {
+  updateManpowerConfig
+} = require('./config');
+
+/**
+ * 批量更新人力配置
+ * @param {Array} configs - 配置数组
+ * @returns {Array}
+ */
+function batchUpdateManpowerConfig(configs) {
+  if (!Array.isArray(configs)) {
+    throw new Error('配置数据必须是数组');
+  }
+  const results = [];
+  for (const config of configs) {
+    try {
+      const result = updateManpowerConfig(config);
+      results.push({
+        success: true,
+        data: result
+      });
+    } catch (error) {
+      results.push({
+        success: false,
+        error: error.message,
+        data: config
+      });
+    }
+  }
+  return results;
+}
+module.exports = {
+  batchUpdateManpowerConfig
+};
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJ1cGRhdGVNYW5wb3dlckNvbmZpZyIsInJlcXVpcmUiLCJiYXRjaFVwZGF0ZU1hbnBvd2VyQ29uZmlnIiwiY29uZmlncyIsIkFycmF5IiwiaXNBcnJheSIsIkVycm9yIiwicmVzdWx0cyIsImNvbmZpZyIsInJlc3VsdCIsInB1c2giLCJzdWNjZXNzIiwiZGF0YSIsImVycm9yIiwibWVzc2FnZSIsIm1vZHVsZSIsImV4cG9ydHMiXSwic291cmNlcyI6WyJiYXRjaC5qcyJdLCJzb3VyY2VzQ29udGVudCI6WyIvKipcclxuICog5om56YeP5pON5L2c5qih5Z2XXHJcbiAqIEBtb2R1bGUgbWFucG93ZXIvYmF0Y2hcclxuICovXHJcblxyXG5jb25zdCB7IHVwZGF0ZU1hbnBvd2VyQ29uZmlnIH0gPSByZXF1aXJlKCcuL2NvbmZpZycpO1xyXG5cclxuLyoqXHJcbiAqIOaJuemHj+abtOaWsOS6uuWKm+mFjee9rlxyXG4gKiBAcGFyYW0ge0FycmF5fSBjb25maWdzIC0g6YWN572u5pWw57uEXHJcbiAqIEByZXR1cm5zIHtBcnJheX1cclxuICovXHJcbmZ1bmN0aW9uIGJhdGNoVXBkYXRlTWFucG93ZXJDb25maWcoY29uZmlncykge1xyXG4gICAgaWYgKCFBcnJheS5pc0FycmF5KGNvbmZpZ3MpKSB7XHJcbiAgICAgICAgdGhyb3cgbmV3IEVycm9yKCfphY3nva7mlbDmja7lv4XpobvmmK/mlbDnu4QnKTtcclxuICAgIH1cclxuXHJcbiAgICBjb25zdCByZXN1bHRzID0gW107XHJcblxyXG4gICAgZm9yIChjb25zdCBjb25maWcgb2YgY29uZmlncykge1xyXG4gICAgICAgIHRyeSB7XHJcbiAgICAgICAgICAgIGNvbnN0IHJlc3VsdCA9IHVwZGF0ZU1hbnBvd2VyQ29uZmlnKGNvbmZpZyk7XHJcbiAgICAgICAgICAgIHJlc3VsdHMucHVzaCh7IHN1Y2Nlc3M6IHRydWUsIGRhdGE6IHJlc3VsdCB9KTtcclxuICAgICAgICB9IGNhdGNoIChlcnJvcikge1xyXG4gICAgICAgICAgICByZXN1bHRzLnB1c2goeyBzdWNjZXNzOiBmYWxzZSwgZXJyb3I6IGVycm9yLm1lc3NhZ2UsIGRhdGE6IGNvbmZpZyB9KTtcclxuICAgICAgICB9XHJcbiAgICB9XHJcblxyXG4gICAgcmV0dXJuIHJlc3VsdHM7XHJcbn1cclxuXHJcbm1vZHVsZS5leHBvcnRzID0ge1xyXG4gICAgYmF0Y2hVcGRhdGVNYW5wb3dlckNvbmZpZyxcclxufTtcclxuIl0sIm1hcHBpbmdzIjoiQUFBQTtBQUNBO0FBQ0E7QUFDQTs7QUFFQSxNQUFNO0VBQUVBO0FBQXFCLENBQUMsR0FBR0MsT0FBTyxDQUFDLFVBQVUsQ0FBQzs7QUFFcEQ7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBLFNBQVNDLHlCQUF5QkEsQ0FBQ0MsT0FBTyxFQUFFO0VBQ3hDLElBQUksQ0FBQ0MsS0FBSyxDQUFDQyxPQUFPLENBQUNGLE9BQU8sQ0FBQyxFQUFFO0lBQ3pCLE1BQU0sSUFBSUcsS0FBSyxDQUFDLFdBQVcsQ0FBQztFQUNoQztFQUVBLE1BQU1DLE9BQU8sR0FBRyxFQUFFO0VBRWxCLEtBQUssTUFBTUMsTUFBTSxJQUFJTCxPQUFPLEVBQUU7SUFDMUIsSUFBSTtNQUNBLE1BQU1NLE1BQU0sR0FBR1Qsb0JBQW9CLENBQUNRLE1BQU0sQ0FBQztNQUMzQ0QsT0FBTyxDQUFDRyxJQUFJLENBQUM7UUFBRUMsT0FBTyxFQUFFLElBQUk7UUFBRUMsSUFBSSxFQUFFSDtNQUFPLENBQUMsQ0FBQztJQUNqRCxDQUFDLENBQUMsT0FBT0ksS0FBSyxFQUFFO01BQ1pOLE9BQU8sQ0FBQ0csSUFBSSxDQUFDO1FBQUVDLE9BQU8sRUFBRSxLQUFLO1FBQUVFLEtBQUssRUFBRUEsS0FBSyxDQUFDQyxPQUFPO1FBQUVGLElBQUksRUFBRUo7TUFBTyxDQUFDLENBQUM7SUFDeEU7RUFDSjtFQUVBLE9BQU9ELE9BQU87QUFDbEI7QUFFQVEsTUFBTSxDQUFDQyxPQUFPLEdBQUc7RUFDYmQ7QUFDSixDQUFDIiwiaWdub3JlTGlzdCI6W119

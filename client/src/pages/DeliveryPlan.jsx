@@ -97,6 +97,45 @@ export function DeliveryPlan() {
     const lineOptions = [...new Set(projects.map(p => p.line).filter(Boolean))].map(l => ({ value: l, label: l || '-' }));
     const baseOptions = [...new Set(projects.map(p => p.base).filter(Boolean))].map(b => ({ value: b, label: b }));
 
+    // 获取项目当前阶段（基于今天日期，互斥）
+    const getCurrentStage = (project) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const d = {
+        designEnd: project.design_end ? new Date(project.design_end) : null,
+        purchaseEnd: project.purchase_end ? new Date(project.purchase_end) : null,
+        machineStart: project.machine_install_start ? new Date(project.machine_install_start) : null,
+        machineEnd: project.machine_install_end ? new Date(project.machine_install_end) : null,
+        elecStart: project.elec_install_start ? new Date(project.elec_install_start) : null,
+        elecEnd: project.elec_install_end ? new Date(project.elec_install_end) : null,
+        debugStart: project.debug_start ? new Date(project.debug_start) : null,
+        debugEnd: project.debug_end ? new Date(project.debug_end) : null,
+        shipPlan: project.ship_plan_date ? new Date(project.ship_plan_date) : null,
+        shipReady: project.ship_ready_date ? new Date(project.ship_ready_date) : null,
+    };
+    
+    // 从后往前判断，找到当前所处的阶段
+    if (d.shipReady && d.shipReady <= today) return 'completed';
+    if (d.shipPlan && d.shipPlan <= today) return 'ship';
+    if (d.debugStart && d.debugStart <= today && (!d.debugEnd || d.debugEnd > today)) return 'debug';
+    if (d.elecStart && d.elecStart <= today && (!d.elecEnd || d.elecEnd > today)) return 'elec';
+    if (d.machineStart && d.machineStart <= today && (!d.machineEnd || d.machineEnd > today)) return 'machine';
+    if (d.purchaseEnd && d.purchaseEnd <= today && (!d.machineStart || d.machineStart > today)) return 'purchase';
+    if (d.designEnd && d.designEnd <= today && (!d.purchaseEnd || d.purchaseEnd > today)) return 'design';
+    if (d.designEnd && d.designEnd > today) return 'design'; // 设计进行中
+    
+    // 兜底：按已有计划日期归类
+    if (d.shipPlan) return 'ship';
+    if (d.debugStart || d.debugEnd) return 'debug';
+    if (d.elecStart || d.elecEnd) return 'elec';
+    if (d.machineStart || d.machineEnd) return 'machine';
+    if (d.purchaseEnd) return 'purchase';
+    if (d.designEnd) return 'design';
+    
+    return 'pending';
+    };
+
     // 过滤项目
     const filteredProjects = projects.filter(p => {
     // 搜索过滤
@@ -131,17 +170,17 @@ export function DeliveryPlan() {
             if (!filters.bases.includes(p.base)) return false;
     }
     
-    // 阶段过滤
+    // 阶段过滤（使用统一的阶段计算逻辑）
     if (filters.stage && filters.stage !== 'all') {
-            const stageMap = {
-        'design': p.design_end && !p.purchase_end,
-        'purchase': p.purchase_end && !p.machine_install_start,
-        'machine': p.machine_install_start && !p.machine_install_end,
-        'elec': p.elec_install_start && !p.elec_install_end,
-        'debug': p.debug_start && !p.debug_end,
-        'ship': p.ship_plan_date && !p.ship_ready_date
-            };
-            if (!stageMap[filters.stage]) return false;
+            const currentStage = getCurrentStage(p);
+            // 机装筛选包含 machine 和 elec 阶段
+            if (filters.stage === 'machine') {
+                if (!['machine', 'elec'].includes(currentStage)) return false;
+            } else if (filters.stage === 'ship') {
+                if (!['ship', 'completed'].includes(currentStage)) return false;
+            } else if (currentStage !== filters.stage) {
+                return false;
+            }
     }
     
     return true;
@@ -272,25 +311,25 @@ export function DeliveryPlan() {
         <Card variant="success" className="p-4">
                     <div className="text-xs text-[#94a3b8]">BOM计划</div>
                     <div className="text-2xl font-bold text-[#00ff88]">
-            {filteredProjects.filter(p => p.design_end).length}
+            {filteredProjects.filter(p => getCurrentStage(p) === 'design').length}
                     </div>
         </Card>
         <Card variant="warning" className="p-4">
                     <div className="text-xs text-[#94a3b8]">齐料计划</div>
                     <div className="text-2xl font-bold text-[#f59e0b]">
-            {filteredProjects.filter(p => p.purchase_end).length}
+            {filteredProjects.filter(p => getCurrentStage(p) === 'purchase').length}
                     </div>
         </Card>
         <Card variant="primary" className="p-4">
                     <div className="text-xs text-[#94a3b8]">机装计划</div>
                     <div className="text-2xl font-bold text-[#00d4ff]">
-            {filteredProjects.filter(p => p.machine_install_start).length}
+            {filteredProjects.filter(p => ['machine', 'elec'].includes(getCurrentStage(p))).length}
                     </div>
         </Card>
         <Card variant="accent" className="p-4">
                     <div className="text-xs text-[#94a3b8]">调试计划</div>
                     <div className="text-2xl font-bold text-[#a78bfa]">
-            {filteredProjects.filter(p => p.debug_end).length}
+            {filteredProjects.filter(p => getCurrentStage(p) === 'debug').length}
                     </div>
         </Card>
         <Card variant="success" className="p-4">

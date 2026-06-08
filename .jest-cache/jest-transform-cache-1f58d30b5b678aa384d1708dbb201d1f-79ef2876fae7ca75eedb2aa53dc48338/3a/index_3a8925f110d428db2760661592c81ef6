@@ -1,0 +1,44 @@
+2721f1c98fc56305479797407eab9809
+/**
+ * Auth 服务 Barrel 导出
+ * @module auth
+ */
+
+const {
+  login,
+  verifyToken
+} = require('./core');
+const {
+  hashPassword
+} = require('./password');
+const {
+  getUserById,
+  getUsers
+} = require('./users');
+const {
+  importUsers
+} = require('./import');
+const {
+  changePassword,
+  resetPassword,
+  setUserRole,
+  setUserStatus
+} = require('./management');
+module.exports = {
+  // 核心认证
+  login,
+  verifyToken,
+  // 密码处理
+  hashPassword,
+  // 用户查询
+  getUserById,
+  getUsers,
+  // 导入
+  importUsers,
+  // 管理功能
+  changePassword,
+  resetPassword,
+  setUserRole,
+  setUserStatus
+};
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJsb2dpbiIsInZlcmlmeVRva2VuIiwicmVxdWlyZSIsImhhc2hQYXNzd29yZCIsImdldFVzZXJCeUlkIiwiZ2V0VXNlcnMiLCJpbXBvcnRVc2VycyIsImNoYW5nZVBhc3N3b3JkIiwicmVzZXRQYXNzd29yZCIsInNldFVzZXJSb2xlIiwic2V0VXNlclN0YXR1cyIsIm1vZHVsZSIsImV4cG9ydHMiXSwic291cmNlcyI6WyJpbmRleC5qcyJdLCJzb3VyY2VzQ29udGVudCI6WyIvKipcclxuICogQXV0aCDmnI3liqEgQmFycmVsIOWvvOWHulxyXG4gKiBAbW9kdWxlIGF1dGhcclxuICovXHJcblxyXG5jb25zdCB7IGxvZ2luLCB2ZXJpZnlUb2tlbiB9ID0gcmVxdWlyZSgnLi9jb3JlJyk7XHJcbmNvbnN0IHsgaGFzaFBhc3N3b3JkIH0gPSByZXF1aXJlKCcuL3Bhc3N3b3JkJyk7XHJcbmNvbnN0IHsgZ2V0VXNlckJ5SWQsIGdldFVzZXJzIH0gPSByZXF1aXJlKCcuL3VzZXJzJyk7XHJcbmNvbnN0IHsgaW1wb3J0VXNlcnMgfSA9IHJlcXVpcmUoJy4vaW1wb3J0Jyk7XHJcbmNvbnN0IHsgY2hhbmdlUGFzc3dvcmQsIHJlc2V0UGFzc3dvcmQsIHNldFVzZXJSb2xlLCBzZXRVc2VyU3RhdHVzIH0gPSByZXF1aXJlKCcuL21hbmFnZW1lbnQnKTtcclxuXHJcbm1vZHVsZS5leHBvcnRzID0ge1xyXG4gICAgLy8g5qC45b+D6K6k6K+BXHJcbiAgICBsb2dpbixcclxuICAgIHZlcmlmeVRva2VuLFxyXG5cclxuICAgIC8vIOWvhueggeWkhOeQhlxyXG4gICAgaGFzaFBhc3N3b3JkLFxyXG5cclxuICAgIC8vIOeUqOaIt+afpeivolxyXG4gICAgZ2V0VXNlckJ5SWQsXHJcbiAgICBnZXRVc2VycyxcclxuXHJcbiAgICAvLyDlr7zlhaVcclxuICAgIGltcG9ydFVzZXJzLFxyXG5cclxuICAgIC8vIOeuoeeQhuWKn+iDvVxyXG4gICAgY2hhbmdlUGFzc3dvcmQsXHJcbiAgICByZXNldFBhc3N3b3JkLFxyXG4gICAgc2V0VXNlclJvbGUsXHJcbiAgICBzZXRVc2VyU3RhdHVzLFxyXG59O1xyXG4iXSwibWFwcGluZ3MiOiJBQUFBO0FBQ0E7QUFDQTtBQUNBOztBQUVBLE1BQU07RUFBRUEsS0FBSztFQUFFQztBQUFZLENBQUMsR0FBR0MsT0FBTyxDQUFDLFFBQVEsQ0FBQztBQUNoRCxNQUFNO0VBQUVDO0FBQWEsQ0FBQyxHQUFHRCxPQUFPLENBQUMsWUFBWSxDQUFDO0FBQzlDLE1BQU07RUFBRUUsV0FBVztFQUFFQztBQUFTLENBQUMsR0FBR0gsT0FBTyxDQUFDLFNBQVMsQ0FBQztBQUNwRCxNQUFNO0VBQUVJO0FBQVksQ0FBQyxHQUFHSixPQUFPLENBQUMsVUFBVSxDQUFDO0FBQzNDLE1BQU07RUFBRUssY0FBYztFQUFFQyxhQUFhO0VBQUVDLFdBQVc7RUFBRUM7QUFBYyxDQUFDLEdBQUdSLE9BQU8sQ0FBQyxjQUFjLENBQUM7QUFFN0ZTLE1BQU0sQ0FBQ0MsT0FBTyxHQUFHO0VBQ2I7RUFDQVosS0FBSztFQUNMQyxXQUFXO0VBRVg7RUFDQUUsWUFBWTtFQUVaO0VBQ0FDLFdBQVc7RUFDWEMsUUFBUTtFQUVSO0VBQ0FDLFdBQVc7RUFFWDtFQUNBQyxjQUFjO0VBQ2RDLGFBQWE7RUFDYkMsV0FBVztFQUNYQztBQUNKLENBQUMiLCJpZ25vcmVMaXN0IjpbXX0=
