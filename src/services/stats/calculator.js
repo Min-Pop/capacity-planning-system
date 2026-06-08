@@ -21,7 +21,7 @@ function calculateStats(params) {
         throw new Error('开始日期和结束日期不能为空');
     }
 
-    const projects = db.getAllProjects();
+    const projects = db.getProjectsForDashboard?.('latest') || db.getAllProjects();
 
     // 生成时间段
     let periods = [];
@@ -60,6 +60,7 @@ function calculateStats(params) {
             debug: 0,
             fat: 0,
             ship: 0,
+            done: 0,
             total: 0
         };
 

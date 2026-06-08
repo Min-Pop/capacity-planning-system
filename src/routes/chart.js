@@ -33,14 +33,11 @@ router.get('/data', asyncHandler(async (req, res) => {
         return error(res, 'filters 参数格式错误，必须是有效的 JSON 字符串', 400);
     }
 
-    let projects = db.getAllProjects();
+    let projects = db.getProjectsForPlanning(filts.weekNumber || 'latest');
 
     // 应用过滤器
     if (filts.base && filts.base !== 'all') {
         projects = projects.filter(p => matchBaseFilter(p.base, filts.base));
-    }
-    if (filts.weekNumber) {
-        projects = projects.filter(p => p.week_number === filts.weekNumber);
     }
     if (filts.stage && filts.stage !== 'all') {
         projects = projects.filter(p => p.current_stage === filts.stage);
@@ -121,7 +118,7 @@ function aggregateData(data, dimensions, measures) {
         });
         measures.forEach(m => {
             if (m === 'quantity') {
-                row[m] = group._count;
+                row[m] = group._items.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
             } else if (m === 'ship_quantity') {
                 row[m] = group._items.reduce((sum, p) => sum + (parseInt(p.ship_quantity) || 0), 0);
             } else {

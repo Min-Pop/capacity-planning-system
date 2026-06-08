@@ -17,12 +17,9 @@ router.get('/', asyncHandler(async (req, res) => {
     // 从数据库获取真实数据（支持周次过滤）
     let projects;
     if (weekNumber && weekNumber !== 'latest') {
-        // 指定了具体周次
-        projects = db.getAllProjects();
-        projects = projects.filter(p => p.week_number === weekNumber);
+        projects = db.getProjectsForPlanning(weekNumber);
     } else {
-        // 默认：最新周次 + 已移除有合同号历史记录
-        projects = db.getProjectsForDashboard('latest');
+        projects = db.getProjectsForPlanning('latest');
     }
 
     // 按基地筛选

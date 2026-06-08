@@ -24,7 +24,7 @@ function generateWeeklyReport(params) {
   }
   
   const statDate = new Date(weekInfo.end);
-  let projects = db.getAllProjects();
+  let projects = db.getProjectsByWeek(targetWeek);
   
   if (base !== 'all') {
     projects = projects.filter(p => matchBaseFilter(p.base, base));
@@ -68,7 +68,8 @@ function initStats() {
     elec: { count: 0, projects: [] },
     debug: { count: 0, projects: [] },
     fat: { count: 0, projects: [] },
-    ship: { count: 0, projects: [] }
+    ship: { count: 0, projects: [] },
+    done: { count: 0, projects: [] }
   };
 }
 
@@ -80,7 +81,8 @@ function initLoad() {
     elec: { count: 0 },
     debug: { count: 0 },
     fat: { count: 0 },
-    ship: { count: 0 }
+    ship: { count: 0 },
+    done: { count: 0 }
   };
 }
 
@@ -92,7 +94,8 @@ function processStage(stage, project, stats, load, newMachines, weekInfo) {
     elec: () => processElec(project, stats, load),
     debug: () => processDebug(project, stats, load),
     fat: () => addProject(stats.fat, project),
-    ship: () => addProject(stats.ship, project)
+    ship: () => addProject(stats.ship, project),
+    done: () => addProject(stats.done, project)
   };
 
   if (processors[stage]) processors[stage]();
@@ -152,7 +155,8 @@ function buildSummary(stats, projects) {
     elec_count: stats.elec.count,
     debug_count: stats.debug.count,
     fat_count: stats.fat.count,
-    shipped_count: stats.ship.count
+    ready_to_ship_count: stats.ship.count,
+    shipped_count: stats.done.count
   };
 }
 
@@ -164,7 +168,8 @@ function buildLoadAnalysis(load, newMachines) {
     elec: { count: load.elec.count },
     debug: { count: load.debug.count },
     fat: { count: load.fat.count },
-    ship: { count: load.ship.count }
+    ship: { count: load.ship.count },
+    done: { count: load.done.count }
   };
 }
 
@@ -176,7 +181,8 @@ function buildDetails(stats) {
     elec: stats.elec.projects.map(p => formatProjectBrief(p)),
     debug: stats.debug.projects.map(p => formatProjectBrief(p)),
     fat: stats.fat.projects.map(p => formatProjectBrief(p)),
-    ship: stats.ship.projects.map(p => formatProjectBrief(p))
+    ship: stats.ship.projects.map(p => formatProjectBrief(p)),
+    done: stats.done.projects.map(p => formatProjectBrief(p))
   };
 }
 

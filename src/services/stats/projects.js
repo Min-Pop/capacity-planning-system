@@ -16,7 +16,7 @@ function getProjectsByStage(params) {
     const { base = 'all', stage, date } = params;
     const queryDate = date ? new Date(date) : new Date();
 
-    let projects = db.getAllProjects();
+    let projects = db.getProjectsForDashboard?.('latest') || db.getAllProjects();
 
     // 过滤基地
     if (base !== 'all') {
@@ -31,7 +31,8 @@ function getProjectsByStage(params) {
         elec: [],
         debug: [],
         fat: [],
-        ship: []
+        ship: [],
+        done: []
     };
 
     projects.forEach(project => {

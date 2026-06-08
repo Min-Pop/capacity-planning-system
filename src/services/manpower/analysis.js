@@ -58,7 +58,7 @@ function calcDailyDemand(projects, machineTypeMap, currentDate) {
         const qty = project.quantity || 1;
 
         // 设计阶段
-        if (containsDate(project.design_start, project.design_end, currentDate)) {
+        if (containsDate(project.design_start || project.po_date, project.design_end, currentDate)) {
             demand.design += (coef.design || 1) * qty;
         }
         // 采购阶段（design_end ~ purchase_end）
@@ -297,14 +297,20 @@ function getManpowerLoadAnalysis(params) {
     }
 
     // 获取项目
-    const projects = db.getAllProjects();
+    const projects = (db.getProjectsForDashboard?.('latest') || db.getAllProjects())
+        .filter(project => project.lifecycle_status !== 'shipped');
     const filteredProjects = projects.filter(p => {
         if (base !== 'all' && !matchBaseFilter(p.base, base)) return false;
         return true;
     });
 
     const machineTypes = db.getAllMachineTypes();
-    const machineTypeMap = new Map(machineTypes.map(m => [m.name, m]));
+    const machineTypeMap = new Map();
+    machineTypes.forEach(machineType => {
+        [machineType.name, machineType.short_name]
+            .filter(Boolean)
+            .forEach(name => machineTypeMap.set(String(name).trim(), machineType));
+    });
 
     // 按粒度计算
     let result;

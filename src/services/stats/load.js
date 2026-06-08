@@ -16,7 +16,7 @@ function getLoadStats(params) {
     const { base = 'all', date } = params;
     const queryDate = date ? new Date(date) : new Date();
 
-    const projects = db.getAllProjects();
+    const projects = db.getProjectsForDashboard?.('latest') || db.getAllProjects();
 
     // 过滤基地
     let filtered = projects;
@@ -32,7 +32,8 @@ function getLoadStats(params) {
         elec: 0,
         debug: 0,
         fat: 0,
-        ship: 0
+        ship: 0,
+        done: 0
     };
 
     filtered.forEach(project => {

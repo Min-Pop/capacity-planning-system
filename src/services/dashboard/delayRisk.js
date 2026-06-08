@@ -5,6 +5,7 @@
 
 const db = require('../../models/database');
 const { matchBaseFilter } = require('../../utils/baseUtils');
+const { isFormalContractNo, normalizeContractNo } = require('../../utils/projectIdentity');
 
 // 标准工期配置（天）
 const DEFAULT_STAGE_DURATIONS = {
@@ -16,6 +17,13 @@ const DEFAULT_STAGE_DURATIONS = {
 // 阶段空档阈值（天）
 const STAGE_GAP_THRESHOLD = 3;
 
+function toDateOnly(value) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 /**
  * 检测延期风险
  * @param {Object} params - 查询参数
@@ -26,7 +34,7 @@ const STAGE_GAP_THRESHOLD = 3;
 function detectDelayRisks(params = {}) {
     const { base = 'all', riskTypes = ['overdue-ship', 'stage-timeout', 'stage-gap'] } = params;
 
-    const projects = db.getAllProjects();
+    const projects = db.getProjectsForDashboard?.('latest') || db.getAllProjects();
 
     // 过滤基地
     let filtered = projects.filter(p => {
@@ -36,6 +44,7 @@ function detectDelayRisks(params = {}) {
 
     const result = {
         totalRisks: 0,
+        totalProjectsAtRisk: 0,
         byType: {},
         highPriority: [],
         mediumPriority: [],
@@ -66,6 +75,11 @@ function detectDelayRisks(params = {}) {
     const allRisks = Object.entries(result.byType).flatMap(([type, risks]) =>
         risks.map(r => ({ ...r, riskType: type }))
     );
+    result.totalProjectsAtRisk = new Set(
+        allRisks.map(risk => isFormalContractNo(risk.contract_no)
+            ? `contract:${normalizeContractNo(risk.contract_no)}`
+            : `project:${risk.id}`)
+    ).size;
 
     allRisks.forEach(risk => {
         if (risk.severity === 'high') {
@@ -89,18 +103,18 @@ function detectDelayRisks(params = {}) {
  * 计划发货日期 < 今天 且 未出货（current_stage !== '已出货'）
  */
 function detectOverdueShipments(projects, today = new Date()) {
+    const todayDate = toDateOnly(today);
     return projects
         .filter(p => {
             if (!p.ship_plan_date) return false;
-            // 已出货的不算超期
-            if (p.current_stage === '已出货') return false;
+            if (p.lifecycle_status === 'shipped' || p.current_stage === 'done') return false;
 
-            const shipDate = new Date(p.ship_plan_date);
-            return shipDate < today;
+            const shipDate = toDateOnly(p.ship_plan_date);
+            return shipDate && shipDate < todayDate;
         })
         .map(p => {
-            const shipDate = new Date(p.ship_plan_date);
-            const daysOverdue = Math.floor((today - shipDate) / 86400000);
+            const shipDate = toDateOnly(p.ship_plan_date);
+            const daysOverdue = Math.floor((todayDate - shipDate) / 86400000);
 
             return {
                 id: p.id,
@@ -127,20 +141,20 @@ function detectStageTimeout(projects, today = new Date()) {
 
     projects.forEach(p => {
         const stage = p.current_stage;
-        if (!stage || stage === '已出货' || stage === '暂停') return;
+        if (!stage || stage === 'done') return;
 
         // 根据当前阶段获取对应的开始日期
         let startDate = null;
         let stageName = '';
         let standardDuration = 0;
 
-        if (stage === '设计中' || stage === '待设计') {
+        if (stage === 'design') {
             // 设计阶段通常不检测超时（周期不固定）
             return;
-        } else if (stage === '采购中') {
+        } else if (stage === 'purchase') {
             // 采购阶段通常不检测超时（周期不固定）
             return;
-        } else if (stage === '装配中') {
+        } else if (stage === 'machine' || stage === 'elec') {
             // 装配中可能处于机装或电装
             // 如果机装已完成（有结束日期）且电装已开始但未结束，检测电装
             if (p.machine_install_end && p.elec_install_start && !p.elec_install_end) {
@@ -153,11 +167,11 @@ function detectStageTimeout(projects, today = new Date()) {
                 stageName = '机装';
                 standardDuration = DEFAULT_STAGE_DURATIONS.machine;
             }
-        } else if (stage === '调试中') {
+        } else if (stage === 'debug') {
             startDate = p.debug_start;
             stageName = '调试';
             standardDuration = DEFAULT_STAGE_DURATIONS.debug;
-        } else if (stage === '待发货') {
+        } else if (stage === 'fat' || stage === 'ship') {
             // 待发货阶段，检查从调试结束到今天的间隔
             if (p.debug_end) {
                 startDate = p.debug_end;
@@ -199,10 +213,11 @@ function detectStageTimeout(projects, today = new Date()) {
  */
 function detectStageGap(projects, today = new Date()) {
     const risks = [];
+    const todayDate = toDateOnly(today);
 
     projects.forEach(p => {
         const stage = p.current_stage;
-        if (!stage || stage === '已出货' || stage === '暂停') return;
+        if (!stage || stage === 'done') return;
 
         let endDate = null;
         let fromStage = '';
@@ -210,10 +225,10 @@ function detectStageGap(projects, today = new Date()) {
 
         // 检查各阶段结束后的空档
         if (p.machine_install_end && p.elec_install_start) {
-            const machineEnd = new Date(p.machine_install_end);
-            const elecStart = new Date(p.elec_install_start);
-            const gap = Math.floor((elecStart - machineEnd) / 86400000);
-            if (gap > STAGE_GAP_THRESHOLD && machineEnd < today) {
+            const machineEnd = toDateOnly(p.machine_install_end);
+            const elecStart = toDateOnly(p.elec_install_start);
+            const gap = Math.floor((todayDate - machineEnd) / 86400000);
+            if (gap > STAGE_GAP_THRESHOLD && machineEnd < todayDate && elecStart > todayDate) {
                 risks.push({
                     id: p.id,
                     contract_no: p.contract_no,
@@ -227,16 +242,16 @@ function detectStageGap(projects, today = new Date()) {
                     daysOverdue: gap,
                     severity: gap > 7 ? 'high' : gap > 5 ? 'medium' : 'low',
                     riskCategory: '阶段空档',
-                    description: `机装完成后已等待 ${gap} 天，电装尚未开始`
+                    description: `机装计划完成后已空档 ${gap} 天，电装计划尚未开始`
                 });
             }
         }
 
         if (p.elec_install_end && p.debug_start) {
-            const elecEnd = new Date(p.elec_install_end);
-            const debugStart = new Date(p.debug_start);
-            const gap = Math.floor((debugStart - elecEnd) / 86400000);
-            if (gap > STAGE_GAP_THRESHOLD && elecEnd < today) {
+            const elecEnd = toDateOnly(p.elec_install_end);
+            const debugStart = toDateOnly(p.debug_start);
+            const gap = Math.floor((todayDate - elecEnd) / 86400000);
+            if (gap > STAGE_GAP_THRESHOLD && elecEnd < todayDate && debugStart > todayDate) {
                 risks.push({
                     id: p.id,
                     contract_no: p.contract_no,
@@ -250,16 +265,17 @@ function detectStageGap(projects, today = new Date()) {
                     daysOverdue: gap,
                     severity: gap > 7 ? 'high' : gap > 5 ? 'medium' : 'low',
                     riskCategory: '阶段空档',
-                    description: `电装完成后已等待 ${gap} 天，调试尚未开始`
+                    description: `电装计划完成后已空档 ${gap} 天，调试计划尚未开始`
                 });
             }
         }
 
         if (p.debug_end && p.ship_plan_date) {
-            const debugEnd = new Date(p.debug_end);
-            const shipDate = new Date(p.ship_plan_date);
-            const gap = Math.floor((shipDate - debugEnd) / 86400000);
-            if (gap > STAGE_GAP_THRESHOLD && debugEnd < today && p.current_stage !== '已出货') {
+            const debugEnd = toDateOnly(p.debug_end);
+            const shipDate = toDateOnly(p.ship_plan_date);
+            const gap = Math.floor((todayDate - debugEnd) / 86400000);
+            if (gap > STAGE_GAP_THRESHOLD && debugEnd < todayDate && shipDate > todayDate
+                && p.lifecycle_status !== 'shipped') {
                 risks.push({
                     id: p.id,
                     contract_no: p.contract_no,
@@ -273,7 +289,7 @@ function detectStageGap(projects, today = new Date()) {
                     daysOverdue: gap,
                     severity: gap > 7 ? 'high' : gap > 5 ? 'medium' : 'low',
                     riskCategory: '阶段空档',
-                    description: `调试完成后已等待 ${gap} 天，尚未出货`
+                    description: `调试计划完成后已空档 ${gap} 天，计划发货尚未开始`
                 });
             }
         }

@@ -6,9 +6,8 @@
 const express = require('express');
 const router = express.Router();
 const { asyncHandler } = require('../middleware/errorHandler');
-const { getOverview, calculateManpowerSummary, calculateManpowerGaps } = require('../services/dashboard/overview');
+const { getOverview } = require('../services/dashboard/overview');
 const { detectDelayRisks } = require('../services/dashboard/delayRisk');
-const { calculateManpowerDemand } = require('../services/stageManpower/calculator');
 const manpowerService = require('../services/manpower');
 
 // 内存存储布局（生产环境应持久化到数据库）
@@ -90,15 +89,14 @@ router.get('/delay-risks', asyncHandler(async (req, res) => {
 router.get('/manpower-analysis', asyncHandler(async (req, res) => {
     const { base = 'all', month } = req.query;
     const targetMonth = month || new Date().toISOString().slice(0, 7);
-    const manpowerAnalysis = calculateManpowerDemand({ referenceDate: new Date() });
     const loadAnalysis = manpowerService.getManpowerLoadAnalysis({ base, month: targetMonth });
 
     res.json({
         success: true,
         data: {
             month: targetMonth,
-            current: calculateManpowerSummary(manpowerAnalysis),
-            gaps: calculateManpowerGaps(manpowerAnalysis),
+            current: loadAnalysis.current,
+            gaps: loadAnalysis.gaps,
             loadAnalysis
         }
     });

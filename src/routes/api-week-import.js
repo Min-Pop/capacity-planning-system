@@ -8,6 +8,7 @@ const router = express.Router();
 const { asyncHandler } = require('../middleware/error');
 const { success, error } = require('../utils/response');
 const db = require('../models/database');
+const { getProjectIdentity } = require('../utils/projectIdentity');
 
 /**
  * GET /api/week-data/list
@@ -91,9 +92,7 @@ router.post('/compare', asyncHandler(async (req, res) => {
     }
 
     // 生成唯一键
-    const getProjectKey = (p) => {
-        return `${p.contract_no || ''}|${p.process_name || ''}|${p.region || ''}`;
-    };
+    const getProjectKey = getProjectIdentity;
 
     // 构建周次项目映射
     const baseMap = new Map(baseProjects.map(p => [getProjectKey(p), p]));
@@ -186,6 +185,7 @@ router.post('/compare', asyncHandler(async (req, res) => {
                     region: baseProj.region,
                     base: baseProj.base,
                     customer: baseProj.customer,
+                    project_key: key,
                     change_type: changeType,
                     old_date: nodeChanges[0].old_date,
                     new_date: nodeChanges[0].new_date,
@@ -202,7 +202,7 @@ router.post('/compare', asyncHandler(async (req, res) => {
     changed.forEach(item => {
         if (item.node_changes) {
             item.node_changes.forEach(nc => {
-                const key = item.contract_no;
+                const key = item.project_key;
                 const isDelayed = nc.type === 'delayed';
                 const targetMap = isDelayed ? delayedMap : advancedMap;
 

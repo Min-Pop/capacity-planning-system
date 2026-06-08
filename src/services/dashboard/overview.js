@@ -6,7 +6,7 @@
 const db = require('../../models/database');
 const { calculateStats } = require('../stats/calculator');
 const { getProjectsByStage } = require('../stats/projects');
-const { calculateManpowerDemand } = require('../stageManpower/calculator');
+const { getManpowerLoadAnalysis } = require('../manpower/analysis');
 const { getLoadStats } = require('../stats/load');
 const { detectDelayRisks } = require('./delayRisk');
 const { parseWeek, getMonthRange } = require('../../utils/dateUtils');
@@ -53,7 +53,8 @@ function getOverview(params = {}) {
     });
 
     // 获取人力分析
-    const manpowerAnalysis = calculateManpowerDemand({ referenceDate: today });
+    const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    const manpowerAnalysis = getManpowerLoadAnalysis({ base, month, granularity: 'month' });
 
     // 获取负荷统计
     const loadStats = getLoadStats({ base, date: today.toISOString() });
@@ -62,7 +63,7 @@ function getOverview(params = {}) {
     const delayRisks = detectDelayRisks({ base });
 
     // 获取所有项目并复用，避免多次全量扫描
-    const projects = db.getAllProjects();
+    const projects = db.getProjectsForDashboard?.('latest') || db.getAllProjects();
 
     // 计算本周新增
     const weekInfo = parseWeek(getCurrentWeek());
@@ -80,17 +81,18 @@ function getOverview(params = {}) {
             totalProjects: stageSummary.summary ? Object.values(stageSummary.summary).reduce((a, b) => a + b, 0) : 0,
             byStage: stageSummary.summary || {},
             newThisWeek: newThisWeek.count,
-            delayedProjects: delayRisks.totalRisks,
+            delayedProjects: delayRisks.totalProjectsAtRisk,
             upcomingShipments: upcomingShipments.length
         },
         manpower: {
-            current: calculateManpowerSummary(manpowerAnalysis),
-            gaps: calculateManpowerGaps(manpowerAnalysis)
+            current: manpowerAnalysis.current,
+            gaps: manpowerAnalysis.gaps
         },
-        load: loadStats.load,
+        load: loadStats.stats,
         trends: trends.slice(-6), // 最近6个周期
         risks: {
             total: delayRisks.totalRisks,
+            projectsAtRisk: delayRisks.totalProjectsAtRisk,
             byType: delayRisks.byType,
             highPriority: delayRisks.highPriority?.slice(0, 5) || [] // 前5个高风险
         },
@@ -184,15 +186,17 @@ function calculateNewThisWeek(projects, base, weekInfo) {
  */
 function calculateUpcomingShipments(projects, base, days) {
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const future = new Date();
     future.setDate(today.getDate() + days);
+    future.setHours(23, 59, 59, 999);
 
     return projects
         .filter(p => {
             if (base !== 'all' && !matchBaseFilter(p.base, base)) return false;
             if (!p.ship_plan_date) return false;
             const shipDate = new Date(p.ship_plan_date);
-            return shipDate >= today && shipDate <= future && !p.ship_ready_date;
+            return shipDate >= today && shipDate <= future && p.lifecycle_status !== 'shipped';
         })
         .sort((a, b) => new Date(a.ship_plan_date) - new Date(b.ship_plan_date))
         .map(p => ({
@@ -209,6 +213,7 @@ function calculateUpcomingShipments(projects, base, days) {
  * 计算人力汇总
  */
 function calculateManpowerSummary(manpowerAnalysis) {
+    if (manpowerAnalysis.current) return manpowerAnalysis.current;
     if (!manpowerAnalysis.manpower) return { demand: 0, config: 0 };
 
     const totalDemand = manpowerAnalysis.manpower.reduce((sum, m) => sum + (m.demand || 0), 0);
@@ -233,6 +238,7 @@ function calculateManpowerSummary(manpowerAnalysis) {
  * 计算人力缺口
  */
 function calculateManpowerGaps(manpowerAnalysis) {
+    if (manpowerAnalysis.gaps) return manpowerAnalysis.gaps;
     if (!manpowerAnalysis.manpower) return [];
 
     return manpowerAnalysis.manpower

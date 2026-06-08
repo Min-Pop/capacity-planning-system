@@ -19,7 +19,8 @@ const { parseWeek, getWeekRange } = require('../../utils/dateUtils');
 function forecastManpowerDemand(params = {}) {
     const { base = 'all', forecastWeeks = 4, referenceDate = new Date() } = params;
 
-    const projects = db.getAllProjects();
+    const projects = (db.getProjectsForDashboard?.('latest') || db.getAllProjects())
+        .filter(project => project.lifecycle_status !== 'shipped');
     const config = configService.getFullConfig();
 
     // 过滤基地

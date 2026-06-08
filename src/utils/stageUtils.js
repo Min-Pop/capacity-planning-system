@@ -12,40 +12,31 @@
  * @returns {string} 阶段标识
  */
 function calculateStage(project, referenceDate = new Date()) {
+    if (project.lifecycle_status === 'shipped') return 'done';
+
     const today = new Date(referenceDate);
-    const isDone = (dateStr) => dateStr && new Date(dateStr) <= today;
+    today.setHours(23, 59, 59, 999);
+    const reached = (...values) => values.some(value => {
+        if (!value) return false;
+        const date = new Date(value);
+        return !Number.isNaN(date.getTime()) && date <= today;
+    });
 
-    // 阶段7: 待出货 — FAT已完成
-    if (isDone(project.fat_end)) return 'ship';
-
-    // 阶段6: FAT中 — 调试完成且FAT未完成
-    if (isDone(project.debug_end)) return 'fat';
-
-    // 阶段5: 调试中 — 电装完成且调试未完成
-    if (isDone(project.elec_install_end)) return 'debug';
-
-    // 阶段4: 电装中 — 机装完成且电装未完成
-    if (isDone(project.machine_install_end)) return 'elec';
-
-    // 阶段3: 机装中 — 采购已完成且机装已开始
-    if (isDone(project.purchase_end)) {
-        if (isDone(project.machine_install_start)) return 'machine';
-        return 'purchase'; // 采购完成但机装还没开始 → 模糊正确
+    // 计划发货日期只用于逾期判断，不能证明已经实际出货。
+    if (reached(project.ship_ready_date, project.pack_end, project.fat_end)) return 'ship';
+    if (reached(project.fat_start, project.debug_end)) return 'fat';
+    if (reached(project.debug_start, project.elec_install_end)) return 'debug';
+    if (reached(project.elec_install_start, project.machine_install_end)) return 'elec';
+    if (reached(project.machine_install_start)) return 'machine';
+    if (reached(project.design_end, project.purchase_end, project.material_issue_start, project.material_issue_end)) {
+        return 'purchase';
     }
 
-    // 阶段2: 采购中
-    // A) 设计已完成（BOM已完成）
-    if (isDone(project.design_end)) return 'purchase';
-    // B) 设计未完成，但BOM计划已排（30天内即将完成）→ 模糊正确，算采购中
-    if (project.design_end) {
-        const d = new Date(project.design_end);
-        if (d > today) {
-            const days = Math.floor((d - today) / 86400000);
-            if (days <= 30) return 'purchase';
-        }
+    if (project.po_date) {
+        const poDate = new Date(project.po_date);
+        if (!Number.isNaN(poDate.getTime()) && poDate > today) return null;
     }
 
-    // 阶段1: 设计中（BOM还早 或 没有BOM计划）
     return 'design';
 }
 
@@ -59,7 +50,8 @@ const STAGE_LABELS = {
     elec: '电装中',
     debug: '调试中',
     fat: 'FAT中',
-    ship: '待出货'
+    ship: '待出货',
+    done: '已出货'
 };
 
 /**
@@ -72,7 +64,8 @@ const STAGE_COLORS = {
     elec: '#8b5cf6',
     debug: '#00ff88',
     fat: '#ff3366',
-    ship: '#64748b'
+    ship: '#64748b',
+    done: '#475569'
 };
 
 /**

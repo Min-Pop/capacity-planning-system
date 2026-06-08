@@ -62,8 +62,10 @@ export function Projects() {
             material: { label: '发料', variant: 'warning' },
             machine: { label: '机装', variant: 'primary' },
             elec: { label: '电装', variant: 'purple' },
-            debug: { label: '调试', variant: 'success' },
-            ship: { label: '发货', variant: 'primary' },
+      debug: { label: '调试', variant: 'success' },
+      fat: { label: 'FAT', variant: 'warning' },
+      ship: { label: '发货', variant: 'primary' },
+      done: { label: '已出货', variant: 'success' },
     };
     const s = stageMap[stage] || { label: stage, variant: 'primary' };
     return <Badge variant={s.variant}>{s.label}</Badge>;

@@ -67,7 +67,7 @@ function isOutsource(base) {
  */
 function calculateSpaceAnalysis(year, baseFilter) {
     const targetYear = year || moment().year();
-    const projects = db.getAllProjects();
+    const projects = db.getProjectsForDashboard?.('latest') || db.getAllProjects();
     const spaceConfigs = db.getAllSpaceConfig();
 
     // 获取所有相关基地（排除外包）
@@ -93,9 +93,9 @@ function calculateSpaceAnalysis(year, baseFilter) {
 
         targetBases.forEach(base => {
             // 统计该基地该月在厂的设备数量（按原始 base 精确匹配）
-            const deviceCount = projects.filter(p => {
-                return String(p.base).trim() === base && isProjectInFactory(p, start, end);
-            }).length;
+            const deviceCount = projects
+                .filter(p => String(p.base).trim() === base && isProjectInFactory(p, start, end))
+                .reduce((sum, project) => sum + (Number(project.quantity) || 1), 0);
 
             // 获取该基地的空间配置（精确匹配）
             const config = spaceConfigs.find(c => c.base === base && c.year === targetYear);

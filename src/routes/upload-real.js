@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const path = require('path');
 const xlsx = require('xlsx');
+const { getProjectIdentity } = require('../utils/projectIdentity');
 const fs = require('fs');
 
 // 使用新的 Excel 解析器
@@ -186,14 +187,10 @@ router.post('/confirm-real', asyncHandler(async (req, res) => {
             throw new Error('没有可导入的项目数据，请至少选择一个工作表');
         }
 
-        // 去重：有合同号（含DX）按 customer+region+process+batch+contract_no 去重
-        //        无合同号（不含DX）按 customer+region+process+batch 去重
+        // 正式合同按规范化合同号去重；未评审项目按来源表+业务组合键去重。
         const seen = new Set();
         const uniqueProjects = allProjects.filter(proj => {
-            const hasContract = proj.contract_no && String(proj.contract_no).includes('DX');
-            const key = hasContract
-                ? `${proj.customer || ''}|${proj.region || ''}|${proj.process_name || ''}|${proj.batch || ''}|${proj.contract_no || ''}`
-                : `${proj.customer || ''}|${proj.region || ''}|${proj.process_name || ''}|${proj.batch || ''}`;
+            const key = getProjectIdentity(proj);
             if (seen.has(key)) {
                 return false;
             }
@@ -205,23 +202,13 @@ router.post('/confirm-real', asyncHandler(async (req, res) => {
             importLog.push(`去重：过滤了 ${allProjects.length - uniqueProjects.length} 个重复项目`);
         }
 
-        // 清理同一周次的旧数据
         const targetWeek = weekNumber || getCurrentWeek();
-        const deletedCount = db.deleteProjectsByWeek(targetWeek);
-        if (deletedCount > 0) {
-            importLog.push(`已清理周次 ${targetWeek} 的旧数据：${deletedCount} 个项目`);
-        }
-
-        // 导入项目数据
-        for (const proj of uniqueProjects) {
-            // 添加周次信息
-            proj.week_number = targetWeek;
-            proj.data_version = 1;
-            proj.imported_at = new Date().toISOString();
-
-            // 插入数据库
-            db.createProject(proj);
-            projectsCount++;
+        const snapshot = db.replaceWeekSnapshot(targetWeek, uniqueProjects, {
+            file_name: cacheData.originalName
+        });
+        projectsCount = snapshot.projects.length;
+        if (snapshot.previousCount > 0) {
+            importLog.push(`已原子替换周次 ${targetWeek} 的旧数据：${snapshot.previousCount} 个项目`);
         }
 
         importLog.push(`成功导入 ${projectsCount} 个项目`);
@@ -230,37 +217,6 @@ router.post('/confirm-real', asyncHandler(async (req, res) => {
         }
         if (importExternal && externalResult?.projects) {
             importLog.push(`- 对外交付计划: ${externalResult.projects.length} 个`);
-        }
-
-        // 创建周版本记录
-        try {
-            const existingVersion = db.getWeeklyVersion(targetWeek);
-            if (existingVersion) {
-                // 更新现有记录
-                existingVersion.project_count = projectsCount;
-                existingVersion.imported_at = new Date().toISOString();
-                existingVersion.file_name = cacheData.originalName;
-            } else {
-                // 创建新记录
-                db.createWeeklyVersion({
-                    week_number: targetWeek,
-                    project_count: projectsCount,
-                    imported_at: new Date().toISOString(),
-                    file_name: cacheData.originalName
-                });
-            }
-        } catch (e) {
-            console.log('创建周版本记录失败:', e.message);
-        }
-
-        // 执行全局数据清理（保留每组最新周次记录）
-        try {
-            const cleanedCount = db.cleanupProjectHistory();
-            if (cleanedCount > 0) {
-                importLog.push(`数据清理：移除了 ${cleanedCount} 条历史重复记录`);
-            }
-        } catch (cleanupErr) {
-            console.log('数据清理失败:', cleanupErr.message);
         }
 
         // 清理缓存

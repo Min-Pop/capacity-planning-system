@@ -314,6 +314,41 @@ function deleteProjectsByWeek(weekNumber) {
   return initialCount - db.projects.length;
 }
 
+function replaceWeekSnapshot(weekNumber, projects, version = {}) {
+  const db = readDB();
+  const now = new Date().toISOString();
+  const previousCount = db.projects.filter(p => p.week_number === weekNumber).length;
+  const newProjects = projects.map(project => ({
+    ...project,
+    id: generateUUID(),
+    week_number: weekNumber,
+    data_version: 1,
+    imported_at: now
+  }));
+
+  db.projects = db.projects
+    .filter(project => project.week_number !== weekNumber)
+    .concat(newProjects);
+
+  const versionIndex = db.weeklyVersions.findIndex(v => v.week_number === weekNumber);
+  const versionRecord = {
+    ...(versionIndex >= 0 ? db.weeklyVersions[versionIndex] : { id: generateUUID(), created_at: now }),
+    ...version,
+    week_number: weekNumber,
+    project_count: newProjects.length,
+    imported_at: now
+  };
+
+  if (versionIndex >= 0) {
+    db.weeklyVersions[versionIndex] = versionRecord;
+  } else {
+    db.weeklyVersions.push(versionRecord);
+  }
+
+  writeDB(db);
+  return { previousCount, projects: newProjects, version: versionRecord };
+}
+
 /**
  * 获取最新周次
  * @returns {string|null}
@@ -321,8 +356,11 @@ function deleteProjectsByWeek(weekNumber) {
 function getLatestWeekNumber() {
   const db = readDB();
   const versions = db.weeklyVersions || [];
-  if (versions.length === 0) return null;
-  const sorted = versions.map(v => v.week_number).sort((a, b) => b.localeCompare(a));
+  const weeks = versions.map(v => v.week_number)
+    .concat((db.projects || []).map(p => p.week_number))
+    .filter(Boolean);
+  if (weeks.length === 0) return null;
+  const sorted = [...new Set(weeks)].sort((a, b) => b.localeCompare(a));
   return sorted[0];
 }
 
@@ -335,51 +373,8 @@ function getLatestWeekNumber() {
  * @returns {number} 删除的项目数量
  */
 function cleanupProjectHistory() {
-  const db = readDB();
-  const projects = db.projects || [];
-
-  if (projects.length === 0) return 0;
-
-  // 找出全局最新周次
-  const allWeeks = projects.map(p => p.week_number).filter(Boolean);
-  const latestWeek = allWeeks.length > 0 ? allWeeks.sort((a, b) => b.localeCompare(a))[0] : null;
-
-  // 按去重key分组：有合同号（含DX）按 customer+region+process+batch+contract_no
-  //                无合同号（不含DX）按 customer+region+process+batch
-  const groups = {};
-  projects.forEach(p => {
-    const hasContract = p.contract_no && String(p.contract_no).includes('DX');
-    const key = hasContract
-        ? `${p.customer || ''}|${p.region || ''}|${p.process_name || ''}|${p.batch || ''}|${p.contract_no || ''}`
-        : `${p.customer || ''}|${p.region || ''}|${p.process_name || ''}|${p.batch || ''}`;
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(p);
-  });
-
-  const keepIds = new Set();
-
-  Object.values(groups).forEach(group => {
-    // 按周次降序排序（周次字符串字典序即可，如 2026-W17 > 2026-W13）
-    group.sort((a, b) => (b.week_number || '').localeCompare(a.week_number || ''));
-    const latestInGroup = group[0];
-
-    if (latestInGroup.week_number === latestWeek) {
-      // 最新周次的项目全部保留（包括未下单）
-      keepIds.add(latestInGroup.id);
-    } else {
-      // 历史周次：只保留有有效合同号（含 DX）的项目
-      const hasContract = latestInGroup.contract_no && String(latestInGroup.contract_no).includes('DX');
-      if (hasContract) {
-        keepIds.add(latestInGroup.id);
-      }
-      // 无 DX 的历史项目不保留
-    }
-  });
-
-  const beforeCount = projects.length;
-  db.projects = projects.filter(p => keepIds.has(p.id));
-  writeDB(db);
-  return beforeCount - db.projects.length;
+  // 周报对比依赖完整周快照。当前业务视图在查询时收敛，不再删除历史记录。
+  return 0;
 }
 
 /**
@@ -388,6 +383,8 @@ function cleanupProjectHistory() {
  * @returns {Array}
  */
 function getProjectsForDashboard(targetWeekNumber) {
+  const { buildCurrentProjectSet } = require('../utils/projectIdentity');
+  const { calculateStage } = require('../utils/stageUtils');
   const allProjects = getAllProjects();
   const latestWeek = getLatestWeekNumber();
 
@@ -407,29 +404,41 @@ function getProjectsForDashboard(targetWeekNumber) {
     return weekProjects;
   }
 
-  // 默认：最新周次全部项目 + 已移除但有合同号的历史最新记录
-  const keepIds = new Set(weekProjects.map(p => p.id));
+  const currentSet = buildCurrentProjectSet(allProjects, latestWeek);
 
-  // 按去重key分组：有合同号（含DX）按 customer+region+process+batch+contract_no
-  //                取每组最新周次保留历史
-  const groups = {};
-  allProjects.forEach(p => {
-    // 合同号必须包含 "DX" 才视为有效合同，保留历史
-    if (!p.contract_no || !String(p.contract_no).includes('DX')) return;
-    const key = `${p.customer || ''}|${p.region || ''}|${p.process_name || ''}|${p.batch || ''}|${p.contract_no || ''}`;
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(p);
+  const enrich = (project, lifecycleStatus, sourceWeekNumber) => {
+    const enriched = {
+      ...project,
+      imported_current_stage: project.current_stage,
+      lifecycle_status: lifecycleStatus,
+      source_week_number: sourceWeekNumber
+    };
+    enriched.current_stage = calculateStage(enriched);
+    return enriched;
+  };
+  const current = currentSet.active.map(project => enrich(project, 'active', latestWeek));
+  const shipped = currentSet.shipped
+    .map(project => enrich(project, 'shipped', project.week_number));
+
+  return [...current, ...shipped];
+}
+
+function getProjectsForPlanning(targetWeekNumber = 'latest') {
+  if (!targetWeekNumber || targetWeekNumber === 'latest') {
+    return getProjectsForDashboard('latest');
+  }
+
+  const { calculateStage } = require('../utils/stageUtils');
+  return getProjectsByWeek(targetWeekNumber).map(project => {
+    const enriched = {
+      ...project,
+      imported_current_stage: project.current_stage,
+      lifecycle_status: 'active',
+      source_week_number: targetWeekNumber
+    };
+    enriched.current_stage = calculateStage(enriched);
+    return enriched;
   });
-
-  Object.values(groups).forEach(group => {
-    group.sort((a, b) => (b.week_number || '').localeCompare(a.week_number || ''));
-    const latest = group[0];
-    if (!keepIds.has(latest.id)) {
-      keepIds.add(latest.id);
-    }
-  });
-
-  return allProjects.filter(p => keepIds.has(p.id));
 }
 
 /**
@@ -983,10 +992,12 @@ module.exports = {
   deleteProject,
   getProjectsByWeek,
   deleteProjectsByWeek,
+  replaceWeekSnapshot,
   clearAllProjects,
   getLatestWeekNumber,
   cleanupProjectHistory,
   getProjectsForDashboard,
+  getProjectsForPlanning,
   
   // 视图
   getAllViews,

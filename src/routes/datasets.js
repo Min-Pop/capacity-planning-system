@@ -50,7 +50,7 @@ router.get('/', asyncHandler(async (req, res) => {
             id: 'ds_projects',
             name: '项目交付计划',
             description: '项目交付计划数据',
-            recordCount: db.getAllProjects().length,
+            recordCount: db.getProjectsForPlanning('latest').length,
             fields: PROJECT_FIELDS
         }
     ]);
@@ -68,7 +68,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
             id: 'ds_projects',
             name: '项目交付计划',
             description: '项目交付计划数据',
-            recordCount: db.getAllProjects().length,
+            recordCount: db.getProjectsForPlanning('latest').length,
             fields: PROJECT_FIELDS
         });
     } else {
@@ -118,14 +118,11 @@ router.post('/:id/query', asyncHandler(async (req, res) => {
         return error(res, '数据集不存在', 404);
     }
     
-    let projects = db.getAllProjects();
+    let projects = db.getProjectsForPlanning(filters.weekNumber || 'latest');
     
     // 应用过滤器
     if (filters.base && filters.base !== 'all') {
         projects = projects.filter(p => matchBaseFilter(p.base, filters.base));
-    }
-    if (filters.weekNumber) {
-        projects = projects.filter(p => p.week_number === filters.weekNumber);
     }
     if (filters.stage && filters.stage !== 'all') {
         projects = projects.filter(p => p.current_stage === filters.stage);
@@ -159,7 +156,7 @@ function aggregateData(data, dimensions, measures) {
         const row = {};
         measures.forEach(m => {
             if (m === 'quantity') {
-                row[m] = data.length;
+                row[m] = data.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
             } else if (m === 'ship_quantity') {
                 row[m] = data.reduce((sum, p) => sum + (parseInt(p.ship_quantity) || 0), 0);
             } else {
@@ -192,7 +189,7 @@ function aggregateData(data, dimensions, measures) {
         });
         measures.forEach(m => {
             if (m === 'quantity') {
-                row[m] = group._count;
+                row[m] = group._items.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
             } else if (m === 'ship_quantity') {
                 row[m] = group._items.reduce((sum, p) => sum + (parseInt(p.ship_quantity) || 0), 0);
             } else {

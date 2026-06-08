@@ -29,9 +29,8 @@ function calcPhase(project, referenceDate = new Date()) {
 /**
  * 获取阶段统计（用于预览）- 与项目列表页保持一致
  */
-function getStageStatsForPreview(projects) {
-  const list = projects || (db.readDB().projects || []);
-  const now = new Date();
+function getStageStatsForPreview(projects, referenceDate = new Date()) {
+  const list = projects || db.getProjectsForDashboard('latest');
 
   const stats = {
     design: 0,      // 设计中
@@ -46,9 +45,9 @@ function getStageStatsForPreview(projects) {
   };
 
   list.forEach(project => {
-    const phase = calcPhase(project, now);
+    const phase = calcPhase(project, referenceDate);
     if (stats[phase] !== undefined) {
-      stats[phase]++;
+      stats[phase] += Number(project.quantity) || 1;
     }
   });
 
@@ -67,11 +66,11 @@ function calculateManpowerDemand(params = {}) {
   const purchaseCapacity = configService.getPurchaseCapacity();
   
   // 获取所有项目
-  const data = db.readDB();
-  const projects = data.projects || [];
+  const projects = db.getProjectsForDashboard('latest')
+    .filter(project => project.lifecycle_status !== 'shipped');
 
   // 统计各阶段项目数（与项目列表一致）
-  const stageStats = getStageStatsForPreview(projects);
+  const stageStats = getStageStatsForPreview(projects, referenceDate);
   
   // 阶段映射：项目阶段 -> 人力配置阶段
   // design -> 设计阶段（研发人力）

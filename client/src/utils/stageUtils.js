@@ -21,44 +21,27 @@ export function parseLocalDate(dateStr) {
  * @returns {string} 阶段标识
  */
 export function calculateStage(project, today = new Date()) {
+    if (project.lifecycle_status === 'shipped') return 'done';
+
     const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const isDone = (dateStr) => {
-        if (!dateStr) return false;
-        const d = parseLocalDate(dateStr);
-        return d && d <= todayDate;
-    };
+    todayDate.setHours(23, 59, 59, 999);
+    const reached = (...values) => values.some(value => {
+        const date = parseLocalDate(value);
+        return date && date <= todayDate;
+    });
 
-    // 阶段7: 待出货 — FAT已完成
-    if (isDone(project.fat_end)) return 'ship';
-
-    // 阶段6: FAT中 — 调试完成且FAT未完成
-    if (isDone(project.debug_end)) return 'fat';
-
-    // 阶段5: 调试中 — 电装完成且调试未完成
-    if (isDone(project.elec_install_end)) return 'debug';
-
-    // 阶段4: 电装中 — 机装完成且电装未完成
-    if (isDone(project.machine_install_end)) return 'elec';
-
-    // 阶段3: 机装中 — 采购已完成且机装已开始
-    if (isDone(project.purchase_end)) {
-        if (isDone(project.machine_install_start)) return 'machine';
-        return 'purchase'; // 采购完成但机装还没开始 → 模糊正确
+    if (reached(project.ship_ready_date, project.pack_end, project.fat_end)) return 'ship';
+    if (reached(project.fat_start, project.debug_end)) return 'fat';
+    if (reached(project.debug_start, project.elec_install_end)) return 'debug';
+    if (reached(project.elec_install_start, project.machine_install_end)) return 'elec';
+    if (reached(project.machine_install_start)) return 'machine';
+    if (reached(project.design_end, project.purchase_end, project.material_issue_start, project.material_issue_end)) {
+        return 'purchase';
     }
 
-    // 阶段2: 采购中
-    // A) 设计已完成（BOM已完成）
-    if (isDone(project.design_end)) return 'purchase';
-    // B) 设计未完成，但BOM计划已排（30天内即将完成）→ 模糊正确
-    if (project.design_end) {
-        const d = parseLocalDate(project.design_end);
-        if (d && d > todayDate) {
-            const days = Math.floor((d - todayDate) / 86400000);
-            if (days <= 30) return 'purchase';
-        }
-    }
+    const poDate = parseLocalDate(project.po_date);
+    if (poDate && poDate > todayDate) return null;
 
-    // 阶段1: 设计中
     return 'design';
 }
 
@@ -72,7 +55,8 @@ export const STAGE_CONFIG = [
     { key: 'elec', label: '电装中', color: '#8b5cf6' },
     { key: 'debug', label: '调试中', color: '#00ff88' },
     { key: 'fat', label: 'FAT中', color: '#ff3366' },
-    { key: 'ship', label: '待出货', color: '#64748b' }
+    { key: 'ship', label: '待出货', color: '#64748b' },
+    { key: 'done', label: '已出货', color: '#475569' }
 ];
 
 /**
