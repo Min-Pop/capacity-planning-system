@@ -26,6 +26,7 @@ function classifyMachineType(processName) {
 }
 
 const STAGE_OPTIONS = [
+    { value: 'pending_design', label: '待设计' },
     { value: 'design', label: '设计' },
     { value: 'purchase', label: '采购' },
     { value: 'machine', label: '机装' },
@@ -229,6 +230,7 @@ function DateFilter({ label, value, onChange }) {
                 type="date"
                 value={value || ''}
                 onChange={(e) => onChange(e.target.value)}
+                style={{ colorScheme: 'dark' }}
                 className="bg-[rgba(0,0,0,0.3)] border border-[rgba(0,212,255,0.2)] text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#00d4ff] transition-colors"
             />
         </div>
@@ -294,11 +296,11 @@ export function FilterBar({ values = {}, onChange }) {
         onChange?.({ ...values, [key]: value });
     }, [values, onChange]);
 
-    // 默认时间起点：3个月前
+    // 默认时间起点：今天
     const defaultTimeStart = (() => {
         const d = new Date();
-        d.setMonth(d.getMonth() - 3);
-        return d.toISOString().slice(0, 10);
+        const offset = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - offset).toISOString().slice(0, 10);
     })();
 
     const currentValues = {

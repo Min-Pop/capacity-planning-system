@@ -53,6 +53,7 @@ function calculateStats(params) {
 
         // 初始化各阶段统计
         const stats = {
+            pending_design: 0,
             design: 0,
             purchase: 0,
             machine: 0,

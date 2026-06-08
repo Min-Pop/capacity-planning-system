@@ -62,6 +62,7 @@ function calculateStats(projects, weekInfo, statDate) {
 
 function initStats() {
   return {
+    pending_design: { count: 0, projects: [] },
     design: { count: 0, projects: [] },
     purchase: { count: 0, projects: [] },
     machine: { count: 0, projects: [] },
@@ -75,6 +76,7 @@ function initStats() {
 
 function initLoad() {
   return {
+    pending_design: { count: 0 },
     design: { count: 0 },
     purchase: { count: 0 },
     machine: { count: 0 },
@@ -88,6 +90,7 @@ function initLoad() {
 
 function processStage(stage, project, stats, load, newMachines, weekInfo) {
   const processors = {
+    pending_design: () => addProject(stats.pending_design, project),
     design: () => addProject(stats.design, project),
     purchase: () => addProject(stats.purchase, project),
     machine: () => processMachine(project, stats, load, newMachines, weekInfo),
@@ -149,6 +152,7 @@ function buildReport(targetWeek, base, weekInfo, projects, stats, load, newMachi
 function buildSummary(stats, projects) {
   return {
     total_projects: projects.length,
+    pending_design_count: stats.pending_design.count,
     design_count: stats.design.count,
     purchase_count: stats.purchase.count,
     machine_count: stats.machine.count,
@@ -162,6 +166,7 @@ function buildSummary(stats, projects) {
 
 function buildLoadAnalysis(load, newMachines) {
   return {
+    pending_design: { count: load.pending_design.count },
     design: { count: load.design.count },
     purchase: { count: load.purchase.count },
     machine: { count: load.machine.count, new_this_week: newMachines.length },
@@ -175,6 +180,7 @@ function buildLoadAnalysis(load, newMachines) {
 
 function buildDetails(stats) {
   return {
+    pending_design: stats.pending_design.projects.map(p => formatProjectBrief(p)),
     design: stats.design.projects.map(p => formatProjectBrief(p)),
     purchase: stats.purchase.projects.map(p => formatProjectBrief(p)),
     machine: stats.machine.projects.map(p => formatProjectBrief(p)),

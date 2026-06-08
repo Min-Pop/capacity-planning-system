@@ -39,16 +39,20 @@ export function calculateStage(project, today = new Date()) {
         return 'purchase';
     }
 
-    const poDate = parseLocalDate(project.po_date);
-    if (poDate && poDate > todayDate) return null;
+    const bomDate = parseLocalDate(project.design_end);
+    if (bomDate && bomDate > todayDate) {
+        const daysUntilBom = Math.ceil((bomDate - todayDate) / 86400000);
+        return daysUntilBom <= 30 ? 'design' : 'pending_design';
+    }
 
-    return 'design';
+    return 'pending_design';
 }
 
 /**
  * 阶段配置（用于图表和UI）
  */
 export const STAGE_CONFIG = [
+    { key: 'pending_design', label: '待设计', color: '#64748b' },
     { key: 'design', label: '设计中', color: '#7c3aed' },
     { key: 'purchase', label: '采购中', color: '#f59e0b' },
     { key: 'machine', label: '机装中', color: '#00d4ff' },

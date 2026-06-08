@@ -57,6 +57,7 @@ export function Projects() {
     // 获取阶段标签样式
     const getStageBadge = (stage) => {
     const stageMap = {
+            pending_design: { label: '待设计', variant: 'primary' },
             design: { label: '设计', variant: 'purple' },
             purchase: { label: '采购', variant: 'warning' },
             material: { label: '发料', variant: 'warning' },

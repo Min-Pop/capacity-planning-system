@@ -43,8 +43,16 @@
 主要阶段为：
 
 ```text
-design -> purchase -> machine -> elec -> debug -> fat -> ship -> done
+pending_design -> design -> purchase -> machine -> elec -> debug -> fat -> ship -> done
 ```
+
+设计阶段以 `design_end`（Excel 中的 BOM 清单下单时间）为判断节点：
+
+- BOM 日期尚未到达，且距离参考日期不超过 30 天：`design`（设计中）。
+- BOM 日期尚未到达，且距离参考日期超过 30 天：`pending_design`（待设计）。
+- 没有 BOM 日期：`pending_design`（待设计）。
+- BOM 日期已经到达：进入 `purchase`（采购中）。
+- 看板“起点”使用日历选择器，默认选择当天。
 
 ## 数量与统计
 

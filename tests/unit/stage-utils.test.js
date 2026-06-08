@@ -21,6 +21,24 @@ describe('planned stage calculation', () => {
         }, referenceDate)).toBe('design');
     });
 
+    test('keeps projects with a BOM date more than 30 days away pending design', () => {
+        expect(calculateStage({
+            design_end: '2026-07-09'
+        }, referenceDate)).toBe('pending_design');
+    });
+
+    test('treats a BOM date exactly 30 days away as design in progress', () => {
+        expect(calculateStage({
+            design_end: '2026-07-08'
+        }, referenceDate)).toBe('design');
+    });
+
+    test('keeps projects without a BOM date pending design', () => {
+        expect(calculateStage({
+            po_date: '2026-05-01'
+        }, referenceDate)).toBe('pending_design');
+    });
+
     test('does not treat an overdue ship plan as proof of shipment', () => {
         expect(calculateStage({
             po_date: '2026-01-01',
@@ -38,9 +56,9 @@ describe('planned stage calculation', () => {
         }, referenceDate)).toBe('done');
     });
 
-    test('excludes a project whose PO date is still in the future', () => {
+    test('keeps a project without a BOM plan pending design', () => {
         expect(calculateStage({
             po_date: '2026-07-01'
-        }, referenceDate)).toBeNull();
+        }, referenceDate)).toBe('pending_design');
     });
 });

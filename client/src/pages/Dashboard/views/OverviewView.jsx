@@ -16,6 +16,7 @@ import { calculateStage } from '../../../utils/stageUtils';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const STAGE_CARDS = [
+    { key: 'pending_design', label: '待设计', color: 'text-[#94a3b8]', bg: 'from-[rgba(100,116,139,0.15)] to-[rgba(100,116,139,0.05)]', border: 'border-[rgba(100,116,139,0.3)]' },
     { key: 'design', label: '设计中', color: 'text-[#7c3aed]', bg: 'from-[rgba(124,58,237,0.15)] to-[rgba(124,58,237,0.05)]', border: 'border-[rgba(124,58,237,0.3)]' },
     { key: 'purchase', label: '采购中', color: 'text-[#f59e0b]', bg: 'from-[rgba(245,158,11,0.15)] to-[rgba(245,158,11,0.05)]', border: 'border-[rgba(245,158,11,0.3)]' },
     { key: 'machine', label: '机装中', color: 'text-[#00d4ff]', bg: 'from-[rgba(0,212,255,0.15)] to-[rgba(0,212,255,0.05)]', border: 'border-[rgba(0,212,255,0.3)]' },
@@ -216,12 +217,13 @@ export function OverviewView({ filters, refreshKey }) {
             setCustomerData(Object.entries(customerMap).map(([name, value]) => ({ customer: name, quantity: value })));
 
             // 5. 阶段占比饼图（基于筛选后的数据，不按时间筛选）
-            const pieStats = { design: 0, purchase: 0, machine: 0, elec: 0, debug: 0, ship: 0 };
+            const pieStats = { pending_design: 0, design: 0, purchase: 0, machine: 0, elec: 0, debug: 0, ship: 0 };
             filtered.forEach(p => {
                 const stageKey = calculateStage(p, today);
                 if (pieStats[stageKey] !== undefined) pieStats[stageKey]++;
             });
             setStagePieData([
+                { stage: '待设计', quantity: pieStats.pending_design },
                 { stage: '设计中', quantity: pieStats.design },
                 { stage: '采购中', quantity: pieStats.purchase },
                 { stage: '机装中', quantity: pieStats.machine },

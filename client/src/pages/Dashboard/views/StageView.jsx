@@ -13,6 +13,7 @@ import { calculateStage } from '../../../utils/stageUtils';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const STAGES = [
+    { key: 'pending_design', label: '待设计' },
     { key: 'design', label: '设计' },
     { key: 'purchase', label: '采购' },
     { key: 'machine', label: '机装' },

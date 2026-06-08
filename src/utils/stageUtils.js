@@ -32,18 +32,22 @@ function calculateStage(project, referenceDate = new Date()) {
         return 'purchase';
     }
 
-    if (project.po_date) {
-        const poDate = new Date(project.po_date);
-        if (!Number.isNaN(poDate.getTime()) && poDate > today) return null;
+    if (project.design_end) {
+        const bomDate = new Date(project.design_end);
+        if (!Number.isNaN(bomDate.getTime()) && bomDate > today) {
+            const daysUntilBom = Math.ceil((bomDate - today) / 86400000);
+            return daysUntilBom <= 30 ? 'design' : 'pending_design';
+        }
     }
 
-    return 'design';
+    return 'pending_design';
 }
 
 /**
  * 阶段中文标签映射
  */
 const STAGE_LABELS = {
+    pending_design: '待设计',
     design: '设计中',
     purchase: '采购中',
     machine: '机装中',
@@ -58,6 +62,7 @@ const STAGE_LABELS = {
  * 阶段颜色映射
  */
 const STAGE_COLORS = {
+    pending_design: '#64748b',
     design: '#7c3aed',
     purchase: '#f59e0b',
     machine: '#00d4ff',

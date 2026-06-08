@@ -25,6 +25,7 @@ function getProjectsByStage(params) {
 
     // 按阶段分组（7个统一阶段）
     const grouped = {
+        pending_design: [],
         design: [],
         purchase: [],
         machine: [],

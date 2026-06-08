@@ -33,6 +33,7 @@ function getStageStatsForPreview(projects, referenceDate = new Date()) {
   const list = projects || db.getProjectsForDashboard('latest');
 
   const stats = {
+    pending_design: 0, // 待设计
     design: 0,      // 设计中
     purchase: 0,    // 采购中
     material: 0,    // 待发料

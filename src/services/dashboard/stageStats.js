@@ -184,6 +184,7 @@ function calculatePeriodStats(projects, period, base) {
 
     // 初始化统计（统一7个阶段）
     const stats = {
+        pending_design: 0,
         design: 0,
         purchase: 0,
         machine: 0,

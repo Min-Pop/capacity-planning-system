@@ -26,6 +26,7 @@ function getLoadStats(params) {
 
     // 计算各阶段项目数
     const stats = {
+        pending_design: 0,
         design: 0,
         purchase: 0,
         machine: 0,

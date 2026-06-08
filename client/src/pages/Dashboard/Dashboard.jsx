@@ -29,8 +29,8 @@ function DashboardContent() {
     // 统一筛选状态 —— 所有视图共用
     const defaultTimeStart = (() => {
         const d = new Date();
-        d.setMonth(d.getMonth() - 3);
-        return d.toISOString().slice(0, 10);
+        const offset = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - offset).toISOString().slice(0, 10);
     })();
 
     const [filters, setFilters] = useState({
