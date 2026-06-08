@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { Card, Button, Input } from '../components/ui/Card';
+import { Card, Button, Select } from '../components/ui/Card';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
@@ -10,10 +10,13 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api'
 // 获取当前周次
 const getCurrentWeek = () => {
     const now = new Date();
-    const year = now.getFullYear();
-    const start = new Date(year, 0, 1);
-    const week = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
-    return `${year}-W${week.toString().padStart(2, '0')}`;
+    const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const day = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - day);
+    const year = date.getUTCFullYear();
+    const yearStart = new Date(Date.UTC(year, 0, 1));
+    const week = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    return `${year}-W${String(week).padStart(2, '0')}`;
 };
 
 export function Import() {
@@ -28,6 +31,7 @@ export function Import() {
     const [isClearing, setIsClearing] = useState(false);
     const [selectedSheets, setSelectedSheets] = useState(['internal', 'external']);
     const [importHistory, setImportHistory] = useState([]);
+    const [weekOptions, setWeekOptions] = useState([]);
     const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
     // 周次已在 useState 初始化时设置
@@ -38,7 +42,16 @@ export function Import() {
     try {
             const response = await axios.get(`${API_BASE_URL}/upload-real/history`);
             if (response.data.success) {
-        setImportHistory(response.data.data || []);
+                const history = response.data.data || [];
+                setImportHistory(history);
+
+                const currentWeek = getCurrentWeek();
+                const options = [...new Set([
+                    ...history.map(item => item.weekNumber).filter(Boolean),
+                    currentWeek
+                ])].sort((a, b) => b.localeCompare(a));
+                setWeekOptions(options);
+                setWeekNumber(options[0] || currentWeek);
             }
     } catch (err) {
             console.error('获取导入历史失败:', err);
@@ -228,11 +241,18 @@ export function Import() {
         throw new Error(response.data.error);
             }
 
-            const log = response.data.log || [];
-            const stats = response.data.stats;
-            let successMsg = `成功导入 ${stats?.projectsCount || 0} 条项目数据`;
-            if (log.length > 0) {
-        successMsg += '\n\n' + log.join('\n');
+            const result = response.data.data || response.data;
+            const log = result.log || [];
+            const projectsCount = Number(result.stats?.projectsCount ?? result.projectsCount);
+
+            if (!Number.isFinite(projectsCount)) {
+                throw new Error('导入成功，但服务器未返回导入数量，请刷新导入历史确认');
+            }
+
+            const detailLog = log.filter(item => !/^成功导入\s+\d+\s+个项目$/.test(item));
+            let successMsg = `成功导入 ${projectsCount} 条项目数据`;
+            if (detailLog.length > 0) {
+        successMsg += '\n\n' + detailLog.join('\n');
             }
             setSuccess(successMsg);
             setFile(null);
@@ -305,16 +325,15 @@ export function Import() {
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">
                             周次 <span className="text-[#ff3366]">*</span>
             </label>
-            <Input
-                            type="text"
+            <Select
                             className="w-48"
-                            placeholder="如: 2024-W10"
                             value={weekNumber}
                             onChange={(e) => setWeekNumber(e.target.value)}
-            />
-            <p className="text-xs text-[#64748b] mt-2">
-                            格式: YYYY-Www (如 2024-W10)
-            </p>
+            >
+                            {weekOptions.map(week => (
+                                <option key={week} value={week}>{week}</option>
+                            ))}
+            </Select>
                     </div>
 
                     <div>
@@ -581,8 +600,8 @@ export function Import() {
             <li>计划发货时间</li>
                     </ul>
                     <p>4. 日期格式支持：2024-03-15 或 Excel 日期格式</p>
-                    <p>5. <strong className="text-white">自动清理：</strong>导入同一周次数据时会自动清理旧数据</p>
-                    <p>6. <strong className="text-white">自动去重：</strong>基于【合同名称+工序名称+区域】自动去重</p>
+                    <p>5. <strong className="text-white">周次替换：</strong>重复导入同一周次时会原子替换该周快照</p>
+                    <p>6. <strong className="text-white">自动去重：</strong>正式合同按合同号，未评审项目按客户、区域、拉线、工序和批次去重</p>
                     <p>7. 没有模板文件？点击上方"下载模板"按钮获取</p>
         </div>
             </Card>

@@ -20,8 +20,15 @@
 - 合同号先去除空白并转为大写。
 - 正式合同以规范化合同号作为唯一键。
 - `待下单`、`未评审`、`申请中`、`/`、空值等均不属于正式合同号。
-- 未评审项目使用 `sheet_source + customer + region + process_name + batch` 作为稳定业务键。
+- 未评审项目使用 `sheet_source + customer + region + line + process_name + batch` 作为稳定业务键。
 - `seq_no` 仅保留为来源序号，不作为跨周唯一键，因为 Excel 排序变化会改变序号。
+
+字段口径：
+
+- `customer`：Excel 的“客户”列。
+- `region`：区域；存在“客户+区域”辅助列时使用该列。
+- `line`：Excel 的“区域/拉线”或“拉线”列。
+- 若文件只有“区域/拉线”而没有独立区域，`region` 回退为 `line`。
 
 ## 当前项目集
 

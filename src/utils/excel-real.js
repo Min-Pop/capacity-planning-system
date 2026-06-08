@@ -9,9 +9,11 @@ const FIELD_MAPPING = {
     // 基础字段
     '序号': 'seq_no',
     '客户': 'customer',
-    '区域/拉线': 'region',
+    '区域/拉线': 'line',
+    '区域拉线': 'line',
     '区域': 'region',
-    '拉线': 'region',
+    '拉线': 'line',
+    '客户+区域': 'region',
     '批次': 'batch',
     '效率\n（PPM）': 'efficiency',
     '效率（PPM）': 'efficiency',
@@ -248,6 +250,9 @@ function parseDeliverySheet(sheet) {
 
         // 设置默认值
         project.quantity = project.quantity || 1;
+        if (!project.region && project.line) {
+            project.region = project.line;
+        }
 
         // 全部保留（包括无合同号的未下单项目）
         projects.push(project);

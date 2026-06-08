@@ -16,6 +16,7 @@ function getUnreviewedProjectKey(project) {
         project.sheet_source,
         project.customer,
         project.region,
+        project.line,
         project.process_name,
         project.batch
     ].map(normalizeIdentityPart).join('|');

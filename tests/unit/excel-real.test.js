@@ -70,6 +70,14 @@ describe('excel-real 工具函数', () => {
             const mapping = parseHeaderMapping(headers);
             expect(Object.keys(mapping).length).toBe(0);
         });
+
+        test('应区分客户、区域和拉线辅助列', () => {
+            expect(parseHeaderMapping(['客户', '区域/拉线', '客户+区域'])).toEqual({
+                0: 'customer',
+                1: 'line',
+                2: 'region'
+            });
+        });
     });
 
     describe('parseDeliverySheet', () => {

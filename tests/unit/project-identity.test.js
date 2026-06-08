@@ -33,6 +33,7 @@ describe('project identity', () => {
             sheet_source: '对内交付计划',
             customer: 'ATL',
             region: 'L1',
+            line: 'L1-A',
             process_name: '顶盖焊接机',
             batch: 1,
             seq_no: 10
@@ -40,6 +41,20 @@ describe('project identity', () => {
         const reordered = { ...first, seq_no: 99 };
 
         expect(getProjectIdentity(reordered)).toBe(getProjectIdentity(first));
+    });
+
+    test('keeps separate unreviewed projects on different lines', () => {
+        const base = {
+            contract_no: '待下单',
+            sheet_source: '对内交付计划',
+            customer: 'CATL',
+            region: 'EU3-1-L1',
+            process_name: '顶盖焊接机',
+            batch: 1
+        };
+
+        expect(getProjectIdentity({ ...base, line: 'EU3-1-L1-A' }))
+            .not.toBe(getProjectIdentity({ ...base, line: 'EU3-1-L1-B' }));
     });
 
     test('keeps latest unreviewed rows and marks missing formal contracts as shipped', () => {

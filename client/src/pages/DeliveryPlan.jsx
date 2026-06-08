@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, Button, Input, Select, Badge, MultiSelect } from '../components/ui/Card';
+import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
@@ -14,6 +14,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api'
  */
 export function DeliveryPlan() {
     const [projects, setProjects] = useState([]);
+    const [weekOptions, setWeekOptions] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [filters, setFilters] = useState({
     search: '',
@@ -21,7 +22,7 @@ export function DeliveryPlan() {
     regions: [],    // 多选区域
     lines: [],      // 多选拉线
     bases: [],      // 多选基地
-    weekNumber: '2026-W13',
+    weekNumber: '',
     stage: 'all'
     });
     
@@ -31,15 +32,12 @@ export function DeliveryPlan() {
     const [historyLoading, setHistoryLoading] = useState(false);
 
     // 获取项目列表
-    const fetchProjects = async () => {
+    const fetchProjects = async (weekNumber = filters.weekNumber) => {
     setIsLoading(true);
     try {
             const params = new URLSearchParams();
-            if (filters.base && filters.base !== 'all') {
-        params.append('base', filters.base);
-            }
-            if (filters.weekNumber) {
-        params.append('weekNumber', filters.weekNumber);
+            if (weekNumber) {
+        params.append('weekNumber', weekNumber);
             }
             
             const response = await axios.get(`${API_BASE_URL}/projects?${params}`);
@@ -52,7 +50,25 @@ export function DeliveryPlan() {
     };
 
     useEffect(() => {
-    fetchProjects();
+        const initialize = async () => {
+            try {
+                const response = await axios.get(`${API_BASE_URL}/projects/weekly-versions`);
+                const versions = response.data?.data || [];
+                const weeks = versions
+                    .map(version => version.week_number)
+                    .filter(Boolean);
+                setWeekOptions(weeks);
+
+                const latestWeek = weeks[0] || '';
+                setFilters(prev => ({ ...prev, weekNumber: latestWeek }));
+                await fetchProjects(latestWeek);
+            } catch (error) {
+                console.error('获取周次失败:', error);
+                await fetchProjects('');
+            }
+        };
+
+        initialize();
     }, []);
     
     // 获取项目历史基线
@@ -139,34 +155,6 @@ export function DeliveryPlan() {
     return `${date.getMonth() + 1}/${date.getDate()}`;
     };
 
-    // 获取阶段状态样式
-    const getStageStatus = (date, nextDate) => {
-    if (!date) return { label: '-', variant: 'default' };
-    const today = new Date();
-    const stageDate = new Date(date);
-    
-    // 已完成的阶段
-    if (stageDate < today) {
-            return { label: formatDate(date), variant: 'success', done: true };
-    }
-    
-    // 进行中的阶段
-    if (!nextDate || new Date(nextDate) > today) {
-            return { label: formatDate(date), variant: 'warning', doing: true };
-    }
-    
-    return { label: formatDate(date), variant: 'default' };
-    };
-
-    // 计算延期天数
-    const getDelayDays = (planDate, actualDate) => {
-    if (!planDate || !actualDate) return null;
-    const plan = new Date(planDate);
-    const actual = new Date(actualDate);
-    const diff = Math.ceil((actual - plan) / (1000 * 60 * 60 * 24));
-    return diff > 0 ? diff : null;
-    };
-
     return (
     <div className="space-y-6">
             {/* 页面标题 */}
@@ -177,7 +165,7 @@ export function DeliveryPlan() {
             查看项目各阶段计划：BOM清单 → 齐料 → 装配 → 调试 → 出货
                     </p>
         </div>
-        <Button onClick={fetchProjects} disabled={isLoading}>
+        <Button onClick={() => fetchProjects()} disabled={isLoading}>
                     {isLoading ? (
             <span className="flex items-center gap-2">
                             <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
@@ -243,11 +231,18 @@ export function DeliveryPlan() {
                     </div>
                     <div className="w-32">
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">周次</label>
-            <Input
-                            placeholder="如: 2026-W13"
+            <Select
                             value={filters.weekNumber}
-                            onChange={(e) => setFilters({ ...filters, weekNumber: e.target.value })}
-            />
+                            onChange={(e) => {
+                                const weekNumber = e.target.value;
+                                setFilters({ ...filters, weekNumber });
+                                fetchProjects(weekNumber);
+                            }}
+            >
+                            {weekOptions.map(week => (
+                                <option key={week} value={week}>{week}</option>
+                            ))}
+            </Select>
                     </div>
                     <div className="w-36">
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">阶段</label>
@@ -264,7 +259,7 @@ export function DeliveryPlan() {
                             <option value="ship">待发货</option>
             </Select>
                     </div>
-                    <Button onClick={fetchProjects}>筛选</Button>
+                    <Button onClick={() => fetchProjects()}>筛选</Button>
         </div>
             </Card>
 
@@ -275,31 +270,31 @@ export function DeliveryPlan() {
                     <div className="text-2xl font-bold text-white">{filteredProjects.length}</div>
         </Card>
         <Card variant="success" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">BOM已完成</div>
+                    <div className="text-xs text-[#94a3b8]">BOM计划</div>
                     <div className="text-2xl font-bold text-[#00ff88]">
             {filteredProjects.filter(p => p.design_end).length}
                     </div>
         </Card>
         <Card variant="warning" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">齐料完成</div>
+                    <div className="text-xs text-[#94a3b8]">齐料计划</div>
                     <div className="text-2xl font-bold text-[#f59e0b]">
             {filteredProjects.filter(p => p.purchase_end).length}
                     </div>
         </Card>
         <Card variant="primary" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">装配中</div>
+                    <div className="text-xs text-[#94a3b8]">机装计划</div>
                     <div className="text-2xl font-bold text-[#00d4ff]">
-            {filteredProjects.filter(p => p.machine_install_start && !p.elec_install_end).length}
+            {filteredProjects.filter(p => p.machine_install_start).length}
                     </div>
         </Card>
         <Card variant="accent" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">调试中</div>
+                    <div className="text-xs text-[#94a3b8]">调试计划</div>
                     <div className="text-2xl font-bold text-[#a78bfa]">
-            {filteredProjects.filter(p => p.debug_start && !p.debug_end).length}
+            {filteredProjects.filter(p => p.debug_end).length}
                     </div>
         </Card>
         <Card variant="success" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">本月出货</div>
+                    <div className="text-xs text-[#94a3b8]">本月计划出货</div>
                     <div className="text-2xl font-bold text-[#00ff88]">
             {filteredProjects.filter(p => {
                             if (!p.ship_plan_date) return false;
@@ -338,62 +333,18 @@ export function DeliveryPlan() {
                 <th className="w-24">
                                     <div className="vertical-header">机型</div>
                 </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header text-[#00d4ff]">
-                    <span>B</span>
-                    <span>O</span>
-                    <span>M</span>
-                    <span>清</span>
-                    <span>单</span>
-                                    </div>
-                </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header text-[#f59e0b]">
-                    <span>齐</span>
-                    <span>料</span>
-                                    </div>
-                </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header text-[#00d4ff]">
-                    <span>装</span>
-                    <span>配</span>
-                    <span>开</span>
-                    <span>始</span>
-                                    </div>
-                </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header text-[#00ff88]">
-                    <span>装</span>
-                    <span>配</span>
-                    <span>完</span>
-                    <span>成</span>
-                                    </div>
-                </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header text-[#a78bfa]">
-                    <span>调</span>
-                    <span>试</span>
-                    <span>完</span>
-                    <span>成</span>
-                                    </div>
-                </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header text-[#f59e0b]">
-                    <span>计</span>
-                    <span>划</span>
-                    <span>出</span>
-                    <span>货</span>
-                                    </div>
-                </th>
-                <th className="w-12 text-center">
-                                    <div className="vertical-header">状态</div>
-                </th>
+                <th className="min-w-[90px] text-center text-[#00d4ff]">BOM清单</th>
+                <th className="min-w-[80px] text-center text-[#f59e0b]">齐料</th>
+                <th className="min-w-[90px] text-center text-[#00d4ff]">机装开始</th>
+                <th className="min-w-[90px] text-center text-[#00ff88]">机装完成</th>
+                <th className="min-w-[90px] text-center text-[#a78bfa]">调试完成</th>
+                <th className="min-w-[90px] text-center text-[#f59e0b]">计划出货</th>
                             </tr>
             </thead>
             <tbody>
                             {isLoading ? (
                 <tr>
-                                    <td colSpan={14} className="py-8 text-center text-[#64748b]">
+                                    <td colSpan={13} className="py-8 text-center text-[#64748b]">
                     <span className="flex items-center justify-center gap-2">
                                             <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
@@ -405,22 +356,13 @@ export function DeliveryPlan() {
                 </tr>
                             ) : filteredProjects.length === 0 ? (
                 <tr>
-                                    <td colSpan={14} className="py-8 text-center text-[#64748b]">
+                                    <td colSpan={13} className="py-8 text-center text-[#64748b]">
                     <div className="text-4xl mb-2">📭</div>
                     暂无项目数据
                                     </td>
                 </tr>
                             ) : (
-                filteredProjects.map((project, index) => {
-                                    const bomStatus = getStageStatus(project.design_end, project.purchase_end);
-                                    const purchaseStatus = getStageStatus(project.purchase_end, project.machine_install_start);
-                                    const machineStartStatus = getStageStatus(project.machine_install_start, project.machine_install_end);
-                                    const machineEndStatus = getStageStatus(project.machine_install_end, project.elec_install_end);
-                                    const elecEndStatus = getStageStatus(project.elec_install_end, project.debug_start);
-                                    const debugStatus = getStageStatus(project.debug_end, project.ship_plan_date);
-                                    const shipStatus = getStageStatus(project.ship_plan_date, project.ship_ready_date);
-                                    
-                                    return (
+                filteredProjects.map((project, index) => (
                     <tr 
                                             key={project.id} 
                                             className="hover:bg-[rgba(0,212,255,0.05)] cursor-pointer transition-colors"
@@ -439,126 +381,14 @@ export function DeliveryPlan() {
                         {project.process_name}
                                             </td>
                                             
-                                            {/* BOM清单 */}
-                                            <td className="text-center">
-                        {bomStatus.done ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#00ff88] text-[10px]">✓</span>
-                            <span className="text-[#64748b] text-[10px]">{bomStatus.label}</span>
-                                                    </div>
-                        ) : (
-                                                    <span className="text-[#64748b]">{bomStatus.label}</span>
-                        )}
-                                            </td>
-                                            
-                                            {/* 齐料 */}
-                                            <td className="text-center">
-                        {purchaseStatus.done ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#00ff88] text-[10px]">✓</span>
-                            <span className="text-[#64748b] text-[10px]">{purchaseStatus.label}</span>
-                                                    </div>
-                        ) : purchaseStatus.doing ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="inline-block w-2 h-2 rounded-full bg-[#f59e0b] animate-pulse"></span>
-                            <span className="text-[#f59e0b] text-[10px]">{purchaseStatus.label}</span>
-                                                    </div>
-                        ) : (
-                                                    <span className="text-[#64748b]">{purchaseStatus.label}</span>
-                        )}
-                                            </td>
-                                            
-                                            {/* 装配开始 */}
-                                            <td className="text-center">
-                        {machineStartStatus.done ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#00ff88] text-[10px]">✓机装</span>
-                            <span className="text-[#64748b] text-[10px]">{machineStartStatus.label}</span>
-                                                    </div>
-                        ) : machineStartStatus.doing ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="inline-block w-2 h-2 rounded-full bg-[#00d4ff] animate-pulse"></span>
-                            <span className="text-[#00d4ff] text-[10px]">机装中</span>
-                                                    </div>
-                        ) : (
-                                                    <span className="text-[#64748b]">{machineStartStatus.label}</span>
-                        )}
-                                            </td>
-                                            
-                                            {/* 装配完成 */}
-                                            <td className="text-center">
-                        {elecEndStatus.done ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#00ff88] text-[10px]">✓电装</span>
-                            <span className="text-[#64748b] text-[10px]">{elecEndStatus.label}</span>
-                                                    </div>
-                        ) : elecEndStatus.doing ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="inline-block w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></span>
-                            <span className="text-[#00ff88] text-[10px]">电装中</span>
-                                                    </div>
-                        ) : machineEndStatus.doing ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="inline-block w-2 h-2 rounded-full bg-[#00ff88] animate-pulse"></span>
-                            <span className="text-[#00ff88] text-[10px]">机装中</span>
-                                                    </div>
-                        ) : (
-                                                    <span className="text-[#64748b]">{elecEndStatus.label}</span>
-                        )}
-                                            </td>
-                                            
-                                            {/* 调试完成 */}
-                                            <td className="text-center">
-                        {debugStatus.done ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#00ff88] text-[10px]">✓</span>
-                            <span className="text-[#64748b] text-[10px]">{debugStatus.label}</span>
-                                                    </div>
-                        ) : debugStatus.doing ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="inline-block w-2 h-2 rounded-full bg-[#a78bfa] animate-pulse"></span>
-                            <span className="text-[#a78bfa] text-[10px]">{debugStatus.label}</span>
-                                                    </div>
-                        ) : (
-                                                    <span className="text-[#64748b]">{debugStatus.label}</span>
-                        )}
-                                            </td>
-                                            
-                                            {/* 计划出货 */}
-                                            <td className="text-center">
-                        {shipStatus.done ? (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#00ff88] text-[10px]">✓已出</span>
-                            <span className="text-[#64748b] text-[10px]">{shipStatus.label}</span>
-                                                    </div>
-                        ) : (
-                                                    <div className="flex flex-col items-center">
-                            <span className="text-[#f59e0b] font-medium">{shipStatus.label}</span>
-                            {getDelayDays(project.ship_plan_date, new Date()) && (
-                                                            <span className="text-[#ff3366] text-[9px]">
-                                +{getDelayDays(project.ship_plan_date, new Date())}天
-                                                            </span>
-                            )}
-                                                    </div>
-                        )}
-                                            </td>
-                                            
-                                            {/* 当前状态 */}
-                                            <td className="text-center">
-                        <Badge 
-                                                    variant={
-                            project.current_stage?.includes('调试') ? 'success' :
-                            project.current_stage?.includes('装') ? 'primary' :
-                            project.current_stage?.includes('料') ? 'warning' : 'default'
-                                                    }
-                                                    className="text-[10px] px-1.5 py-0.5"
-                        >
-                                                    {project.current_stage?.substring(0, 3) || '-'}
-                        </Badge>
-                                            </td>
+                                            <td className="text-center text-[#00d4ff]">{formatDate(project.design_end)}</td>
+                                            <td className="text-center text-[#f59e0b]">{formatDate(project.purchase_end)}</td>
+                                            <td className="text-center text-[#00d4ff]">{formatDate(project.machine_install_start)}</td>
+                                            <td className="text-center text-[#00ff88]">{formatDate(project.machine_install_end)}</td>
+                                            <td className="text-center text-[#a78bfa]">{formatDate(project.debug_end)}</td>
+                                            <td className="text-center text-[#f59e0b]">{formatDate(project.ship_plan_date)}</td>
                     </tr>
-                                    );
-                })
+                ))
                             )}
             </tbody>
                     </table>
