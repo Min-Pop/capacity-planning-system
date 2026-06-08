@@ -179,7 +179,7 @@ export function DeliveryPlan() {
             </div>
 
             {/* 筛选栏 */}
-            <Card glow>
+            <Card glow className="!overflow-visible">
         <div className="flex flex-wrap gap-4 items-end">
                     <div className="flex-1 min-w-[180px]">
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">搜索</label>
@@ -307,32 +307,34 @@ export function DeliveryPlan() {
             </div>
 
             {/* 交付计划表格 */}
-            <Card glow className="overflow-hidden">
+            <Card glow>
         <div className="overflow-x-auto">
                     <table className="tech-table text-xs delivery-plan-table" style={{ tableLayout: 'fixed' }}>
+            <colgroup>
+              {/* 强制列宽对齐 */}
+              <col style={{ width: 48 }} />
+              <col style={{ width: 56 }} />
+              <col style={{ width: 40 }} />
+              <col style={{ width: 80 }} />
+              <col style={{ width: 64 }} />
+              <col style={{ width: 112 }} />
+              <col style={{ width: 96 }} />
+              <col style={{ width: 90 }} />
+              <col style={{ width: 80 }} />
+              <col style={{ width: 90 }} />
+              <col style={{ width: 90 }} />
+              <col style={{ width: 90 }} />
+              <col style={{ width: 90 }} />
+            </colgroup>
             <thead>
                             <tr className="bg-[rgba(0,212,255,0.05)]">
-                <th className="w-12">
-                                    <div className="vertical-header">序号</div>
-                </th>
-                <th className="w-14">
-                                    <div className="vertical-header">客户</div>
-                </th>
-                <th className="w-10">
-                                    <div className="vertical-header">区域</div>
-                </th>
-                <th className="w-20">
-                                    <div className="vertical-header">拉线</div>
-                </th>
-                <th className="w-16">
-                                    <div className="vertical-header">基地</div>
-                </th>
-                <th className="w-28">
-                                    <div className="vertical-header">合同号</div>
-                </th>
-                <th className="w-24">
-                                    <div className="vertical-header">机型</div>
-                </th>
+                <th className="w-12 text-center">序号</th>
+                <th className="w-14 text-center">客户</th>
+                <th className="w-10 text-center">区域</th>
+                <th className="w-20 text-center">拉线</th>
+                <th className="w-16 text-center">基地</th>
+                <th className="w-28 text-center">合同号</th>
+                <th className="w-24 text-center">机型</th>
                 <th className="w-[90px] text-center text-[#00d4ff]">BOM清单</th>
                 <th className="w-[80px] text-center text-[#f59e0b]">齐料</th>
                 <th className="w-[90px] text-center text-[#00d4ff]">机装开始</th>

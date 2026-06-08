@@ -430,33 +430,25 @@
     color: var(--text-primary);
   }
   
-  /* 交付计划表格 - 竖排表头 */
+  /* 交付计划表格 */
   .delivery-plan-table {
     table-layout: fixed;
   }
 
-  .delivery-plan-table th {
-    padding: 0.5rem 0.25rem;
-    vertical-align: middle;
-    height: 120px;
-  }
-  
-  .vertical-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    letter-spacing: 0.15em;
-    line-height: 1.2;
-    font-size: 0.7rem;
+  .delivery-plan-table th,
+  .delivery-plan-table td {
+    padding: 0.5rem 0.25rem !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  
-  .vertical-header span {
-    display: block;
-    margin: 1px 0;
+
+  .delivery-plan-table th {
+    vertical-align: middle;
+    height: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
   }
   
   /* 标签/徽章 */
