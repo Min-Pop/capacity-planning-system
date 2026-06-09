@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card';
-import { calculateStage } from '../utils/stageUtils';
+import { calculateStage, getStageLabel, getStageColor } from '../utils/stageUtils';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
@@ -152,12 +152,82 @@ export function DeliveryPlan() {
     return true;
     });
 
+    // 格式化日期显示（完整格式）
+    const formatDateFull = (dateStr) => {
+        if (!dateStr) return null;
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return dateStr;
+        return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+    };
+
+    // 获取变更类型和样式
+    const getChangeInfo = (current, previous) => {
+        if (!previous) return { type: 'new', label: '新增', color: '#00ff88' };
+        if (!current && previous) return { type: 'removed', label: '删除', color: '#ff3366' };
+        if (current !== previous) {
+            const curDate = new Date(current);
+            const prevDate = new Date(previous);
+            if (!isNaN(curDate.getTime()) && !isNaN(prevDate.getTime())) {
+                const diff = curDate - prevDate;
+                if (diff > 0) return { type: 'delayed', label: '延后', color: '#f59e0b' };
+                if (diff < 0) return { type: 'advanced', label: '提前', color: '#00d4ff' };
+            }
+            return { type: 'changed', label: '变更', color: '#a78bfa' };
+        }
+        return { type: 'same', label: '', color: '#64748b' };
+    };
+
+    // 获取版本状态标记
+    const getVersionStatus = (version, idx, total, history) => {
+        const statuses = [];
+        if (idx === 0) statuses.push({ label: '最新', color: '#00d4ff', bg: 'rgba(0,212,255,0.15)' });
+        if (idx === total - 1) statuses.push({ label: '首次', color: '#00ff88', bg: 'rgba(0,255,136,0.15)' });
+        if (version.lifecycle_status === 'shipped') statuses.push({ label: '已出货', color: '#475569', bg: 'rgba(71,85,105,0.15)' });
+        // 检测是否从最新周消失（当前版本有但下一版本没有 = 这是最后一个出现的版本）
+        const nextVersion = history[idx - 1];
+        if (idx > 0 && !nextVersion) {
+            statuses.push({ label: '消失', color: '#ff3366', bg: 'rgba(255,51,102,0.15)' });
+        }
+        return statuses;
+    };
+
+    // 生成稳定业务键
+    const getBusinessKey = (project) => {
+        const contract = project.contract_no || project.contractNo || '';
+        const process = project.process_name || project.processName || '';
+        return `${contract}#${process}`;
+    };
+
+    // 按周次倒序排序历史版本
+    const sortHistoryByWeekDesc = (history) => {
+        if (!history || !Array.isArray(history)) return [];
+        return [...history].sort((a, b) => {
+            const weekA = a.week_number || a.weekNumber || '';
+            const weekB = b.week_number || b.weekNumber || '';
+            // 假设周次格式为 YYYY-WXX，按字符串倒序
+            return weekB.localeCompare(weekA);
+        });
+    };
+
+    // 历史记录字段配置
+    const HISTORY_FIELDS = [
+        { key: 'design_end', label: 'BOM清单', color: '#00d4ff' },
+        { key: 'purchase_end', label: '齐料', color: '#f59e0b' },
+        { key: 'machine_install_start', label: '机装开始', color: '#00d4ff' },
+        { key: 'machine_install_end', label: '机装完成', color: '#00ff88' },
+        { key: 'elec_install_end', label: '电装', color: '#8b5cf6' },
+        { key: 'debug_end', label: '调试', color: '#a78bfa' },
+        { key: 'fat_end', label: 'FAT', color: '#ff3366' },
+        { key: 'ship_ready_date', label: '满足发货', color: '#f59e0b' },
+        { key: 'ship_plan_date', label: '计划发货', color: '#f59e0b' }
+    ];
+
     // 格式化日期显示
     const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return dateStr;
-    return `${date.getMonth() + 1}/${date.getDate()}`;
+        if (!dateStr) return '-';
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return dateStr;
+        return `${date.getMonth() + 1}/${date.getDate()}`;
     };
 
     return (
@@ -457,25 +527,55 @@ export function DeliveryPlan() {
             {selectedProject && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={handleCloseHistoryModal}>
                     <div 
-            className="bg-[#1a1f3a] rounded-xl border border-[rgba(0,212,255,0.2)] shadow-[0_0_40px_rgba(0,212,255,0.2)] max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+            className="bg-[#1a1f3a] rounded-xl border border-[rgba(0,212,255,0.2)] shadow-[0_0_40px_rgba(0,212,255,0.2)] max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col"
             onClick={e => e.stopPropagation()}
                     >
-            {/* 弹窗头部 */}
-            <div className="px-6 py-4 border-b border-[rgba(255,255,255,0.08)] flex items-center justify-between">
-                            <div>
-                <h2 className="text-lg font-bold text-white">
-                                    📋 {selectedProject.contract_no}
-                </h2>
-                <p className="text-sm text-[#94a3b8] mt-1">
-                                    {selectedProject.process_name} · 共 {projectHistory?.totalVersions || 0} 个版本
-                </p>
+            {/* 弹窗头部 - 完善信息展示 */}
+            <div className="px-6 py-4 border-b border-[rgba(255,255,255,0.08)]">
+                            <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                    {/* 标题区：客户、合同号、设备/工序 */}
+                                    <div className="flex items-center gap-3 flex-wrap">
+                                        <h2 className="text-lg font-bold text-white">
+                                            📋 {selectedProject.contract_no || '无合同号'}
+                                        </h2>
+                                        {selectedProject.customer && (
+                                            <span className="px-2 py-0.5 bg-[rgba(0,212,255,0.1)] text-[#00d4ff] text-xs rounded">
+                                                {selectedProject.customer}
+                                            </span>
+                                        )}
+                                        <span 
+                                            className="px-2 py-0.5 text-xs rounded"
+                                            style={{ 
+                                                backgroundColor: `${getStageColor(calculateStage(selectedProject))}20`,
+                                                color: getStageColor(calculateStage(selectedProject))
+                                            }}
+                                        >
+                                            {getStageLabel(calculateStage(selectedProject))}
+                                        </span>
+                                    </div>
+                                    {/* 副标题：设备/工序、拉线、基地 */}
+                                    <div className="flex items-center gap-4 mt-2 text-sm text-[#94a3b8]">
+                                        <span className="text-white font-medium">{selectedProject.process_name || '-'}</span>
+                                        <span className="text-[#475569]">|</span>
+                                        <span>拉线: {selectedProject.line || '-'}</span>
+                                        <span className="text-[#475569]">|</span>
+                                        <span>基地: {selectedProject.base || '-'}</span>
+                                        <span className="text-[#475569]">|</span>
+                                        <span>区域: {selectedProject.region || '-'}</span>
+                                    </div>
+                                    {/* 业务键提示 */}
+                                    <div className="mt-1 text-xs text-[#475569]">
+                                        业务键: {getBusinessKey(selectedProject)}
+                                    </div>
+                                </div>
+                                <button 
+                                    onClick={handleCloseHistoryModal}
+                                    className="w-8 h-8 rounded-lg bg-[rgba(255,51,102,0.1)] text-[#ff3366] hover:bg-[rgba(255,51,102,0.2)] transition-colors flex items-center justify-center ml-4 shrink-0"
+                                >
+                                    ✕
+                                </button>
                             </div>
-                            <button 
-                onClick={handleCloseHistoryModal}
-                className="w-8 h-8 rounded-lg bg-[rgba(255,51,102,0.1)] text-[#ff3366] hover:bg-[rgba(255,51,102,0.2)] transition-colors flex items-center justify-center"
-                            >
-                ✕
-                            </button>
             </div>
             
             {/* 弹窗内容 */}
@@ -483,89 +583,153 @@ export function DeliveryPlan() {
                             {historyLoading ? (
                 <div className="flex items-center justify-center py-12">
                                     <svg className="animate-spin h-8 w-8 text-[#00d4ff]" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                                     </svg>
                                     <span className="ml-3 text-[#94a3b8]">加载历史记录...</span>
                 </div>
                             ) : projectHistory?.history?.length > 0 ? (
                 <div className="space-y-4">
-                                    {/* 版本对比表格 */}
+                                    {/* 版本对比表格 - 按周次倒序 */}
                                     <table className="w-full text-xs">
-                    <thead className="bg-[rgba(0,212,255,0.05)] sticky top-0">
+                        <thead className="bg-[rgba(0,212,255,0.05)] sticky top-0">
                                             <tr>
-                        <th className="px-3 py-2 text-left text-[#94a3b8]">版本</th>
-                        <th className="px-3 py-2 text-left text-[#94a3b8]">周次</th>
-                        <th className="px-3 py-2 text-left text-[#94a3b8]">导入时间</th>
-                        <th className="px-3 py-2 text-center text-[#00d4ff]">BOM</th>
-                        <th className="px-3 py-2 text-center text-[#f59e0b]">齐料</th>
-                        <th className="px-3 py-2 text-center text-[#00d4ff]">机装</th>
-                        <th className="px-3 py-2 text-center text-[#00ff88]">电装</th>
-                        <th className="px-3 py-2 text-center text-[#a78bfa]">调试</th>
-                        <th className="px-3 py-2 text-center text-[#f59e0b]">满足发货</th>
-                        <th className="px-3 py-2 text-center text-[#f59e0b]">计划发货</th>
-                                            </tr>
-                    </thead>
-                    <tbody>
-                                            {projectHistory.history.map((version, idx) => {
-                        const isLatest = idx === 0;
-                        const prevVersion = projectHistory.history[idx + 1];
-                        
-                        // 检测变更
-                        const hasChanged = (field) => {
-                                                    if (!prevVersion) return false;
-                                                    return version[field] !== prevVersion[field];
-                        };
-                        
-                        return (
-                                                    <tr 
-                            key={version.id} 
-                            className={`border-b border-[rgba(255,255,255,0.05)] ${isLatest ? 'bg-[rgba(0,212,255,0.05)]' : ''}`}
+                            <th className="px-3 py-2 text-left text-[#94a3b8] w-24">版本</th>
+                            <th className="px-3 py-2 text-left text-[#94a3b8] w-20">周次</th>
+                            <th className="px-3 py-2 text-left text-[#94a3b8] w-24">导入时间</th>
+                                                {HISTORY_FIELDS.map(field => (
+                                                    <th 
+                                                        key={field.key} 
+                                                        className="px-2 py-2 text-center"
+                                                        style={{ color: field.color, minWidth: '100px' }}
                                                     >
-                            <td className="px-3 py-3">
-                                                            <div className="flex items-center gap-2">
-                                {isLatest && (
-                                                                    <span className="px-1.5 py-0.5 bg-[#00d4ff]/20 text-[#00d4ff] text-[10px] rounded">最新</span>
-                                )}
-                                <span className="text-[#64748b]">V{projectHistory.totalVersions - idx}</span>
-                                                            </div>
-                            </td>
-                            <td className="px-3 py-3 text-white">{version.week_number}</td>
-                            <td className="px-3 py-3 text-[#94a3b8]">
-                                                            {new Date(version.imported_at).toLocaleDateString('zh-CN')}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('design_end') ? 'text-[#00d4ff] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.design_end || '-'}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('purchase_end') ? 'text-[#f59e0b] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.purchase_end || '-'}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('machine_install_end') ? 'text-[#00d4ff] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.machine_install_end || '-'}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('elec_install_end') ? 'text-[#00ff88] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.elec_install_end || '-'}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('debug_end') ? 'text-[#a78bfa] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.debug_end || '-'}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('ship_ready_date') ? 'text-[#f59e0b] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.ship_ready_date || '-'}
-                            </td>
-                            <td className={`px-3 py-3 text-center ${hasChanged('ship_plan_date') ? 'text-[#f59e0b] font-bold' : 'text-[#64748b]'}`}>
-                                                            {version.ship_plan_date || '-'}
-                            </td>
-                                                    </tr>
-                        );
-                                            })}
-                    </tbody>
+                                                        {field.label}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                        </thead>
+                        <tbody>
+                                            {(() => {
+                                                const sortedHistory = sortHistoryByWeekDesc(projectHistory.history);
+                                                const totalVersions = sortedHistory.length;
+                                                return sortedHistory.map((version, idx) => {
+                                                    const isLatest = idx === 0;
+                                                    const isFirst = idx === totalVersions - 1;
+                                                    const prevVersion = sortedHistory[idx + 1];
+                                                    const versionNum = totalVersions - idx;
+                                                    const statuses = getVersionStatus(version, idx, totalVersions, sortedHistory);
+
+                                                    return (
+                                                        <tr 
+                                                            key={version.id || idx} 
+                                                            className={`border-b border-[rgba(255,255,255,0.05)] ${isLatest ? 'bg-[rgba(0,212,255,0.05)]' : ''} ${isFirst ? 'bg-[rgba(0,255,136,0.03)]' : ''}`}
+                                                        >
+                                                            {/* 版本列 */}
+                                                            <td className="px-3 py-3">
+                                                                <div className="flex flex-col gap-1">
+                                                                    <div className="flex items-center gap-1.5">
+                                                                        <span className="text-[#64748b] font-mono">V{versionNum}</span>
+                                                                    </div>
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {statuses.map((status, sIdx) => (
+                                                                            <span 
+                                                                                key={sIdx}
+                                                                                className="px-1 py-0.5 text-[10px] rounded"
+                                                                                style={{ 
+                                                                                    backgroundColor: status.bg,
+                                                                                    color: status.color
+                                                                                }}
+                                                                            >
+                                                                                {status.label}
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            {/* 周次列 */}
+                                                            <td className="px-3 py-3 text-white font-medium">{version.week_number || version.weekNumber || '-'}</td>
+                                                            {/* 导入时间列 */}
+                                                            <td className="px-3 py-3 text-[#94a3b8]">
+                                                                {version.imported_at ? new Date(version.imported_at).toLocaleDateString('zh-CN') : '-'}
+                                                            </td>
+                                                            {/* 各字段列 */}
+                                                            {HISTORY_FIELDS.map(field => {
+                                                                const currentVal = version[field.key];
+                                                                const prevVal = prevVersion ? prevVersion[field.key] : null;
+                                                                const changeInfo = getChangeInfo(currentVal, prevVal);
+                                                                const displayCurrent = formatDateFull(currentVal) || '-';
+                                                                const displayPrev = formatDateFull(prevVal);
+                                                                const hasChanged = changeInfo.type !== 'same';
+
+                                                                return (
+                                                                    <td 
+                                                                        key={field.key}
+                                                                        className="px-2 py-3 text-center"
+                                                                    >
+                                                                        {hasChanged ? (
+                                                                            <div className="flex flex-col items-center gap-0.5">
+                                                                                <span 
+                                                                                    className="font-bold text-xs"
+                                                                                    style={{ color: changeInfo.color }}
+                                                                                >
+                                                                                    {displayCurrent}
+                                                                                </span>
+                                                                                {displayPrev && (
+                                                                                    <span className="text-[10px] text-[#475569]">
+                                                                                        ← {displayPrev}
+                                                                                    </span>
+                                                                                )}
+                                                                                <span 
+                                                                                    className="text-[10px] px-1 rounded"
+                                                                                    style={{ 
+                                                                                        backgroundColor: `${changeInfo.color}20`,
+                                                                                        color: changeInfo.color
+                                                                                    }}
+                                                                                >
+                                                                                    {changeInfo.label}
+                                                                                </span>
+                                                                            </div>
+                                                                        ) : (
+                                                                            <span className="text-[#64748b]">{displayCurrent}</span>
+                                                                        )}
+                                                                    </td>
+                                                                );
+                                                            })}
+                                                        </tr>
+                                                    );
+                                                });
+                                            })()}
+                        </tbody>
                                     </table>
                                     
-                                    {/* 变更说明 */}
-                                    <div className="mt-4 p-3 bg-[rgba(0,212,255,0.05)] rounded-lg">
-                    <div className="text-xs text-[#94a3b8]">
-                                            <span className="text-[#00d4ff] font-bold">蓝色加粗</span> = 较上一版本变更的日期
-                    </div>
+                                    {/* 变更图例说明 */}
+                                    <div className="mt-4 p-3 bg-[rgba(0,212,255,0.05)] rounded-lg space-y-2">
+                                        <div className="text-xs text-[#94a3b8] font-medium">变更图例</div>
+                                        <div className="flex flex-wrap gap-3 text-[10px]">
+                                            <span className="flex items-center gap-1">
+                                                <span className="w-2 h-2 rounded-full bg-[#00ff88]"></span>
+                                                <span className="text-[#64748b]">新增日期</span>
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                                <span className="w-2 h-2 rounded-full bg-[#ff3366]"></span>
+                                                <span className="text-[#64748b]">删除日期</span>
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                                <span className="w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+                                                <span className="text-[#64748b]">日期延后</span>
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                                <span className="w-2 h-2 rounded-full bg-[#00d4ff]"></span>
+                                                <span className="text-[#64748b]">日期提前</span>
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                                <span className="w-2 h-2 rounded-full bg-[#a78bfa]"></span>
+                                                <span className="text-[#64748b]">其他变更</span>
+                                            </span>
+                                        </div>
+                                        <div className="text-[10px] text-[#475569] mt-1">
+                                            显示格式：当前值 ← 上一版本值，变更类型标签
+                                        </div>
                                     </div>
                 </div>
                             ) : (
