@@ -436,6 +436,18 @@
   }
   
   /* 交付计划表格 - 竖排表头 */
+  .delivery-plan-table thead tr {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  
+  .delivery-plan-table thead tr.bg-\[rgba\(0\,212\,255\,0\.05\)\] {
+    background: rgba(0, 212, 255, 0.05);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  
   .delivery-plan-table th {
     padding: 0.5rem 0.25rem;
     vertical-align: middle;
