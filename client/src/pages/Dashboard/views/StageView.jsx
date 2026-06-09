@@ -9,8 +9,9 @@ import axios from 'axios';
 import { ChartCard } from '../components/ChartCard';
 import { ChartRenderer } from '../components/ChartRenderer';
 import { calculateStage } from '../../../utils/stageUtils';
+import { API_BASE_URL } from '../../../config/api.js';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const STAGES = [
     { key: 'pending_design', label: '待设计' },

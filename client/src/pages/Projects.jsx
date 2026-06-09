@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, Badge } from '../components/ui/Card';
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+import { API_BASE_URL } from '../config/api.js';
+
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * Projects 页面 - 科技风格项目列表

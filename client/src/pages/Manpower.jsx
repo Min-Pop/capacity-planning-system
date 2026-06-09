@@ -6,7 +6,9 @@ import { useManpowerAnalysis } from './Dashboard/hooks/useDashboardData';
 import { useAuthStore } from '../stores/auth';
 import { ManpowerCoefficientTable } from './ManpowerCoefficientTable';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+import { API_BASE_URL } from '../config/api.js';
+
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const BASE_OPTIONS = [
     { value: 'all', label: '全局总览' },

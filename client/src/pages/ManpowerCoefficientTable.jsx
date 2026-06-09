@@ -2,7 +2,9 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Card, Button } from '../components/ui/Card';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+import { API_BASE_URL } from '../config/api.js';
+
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const STAGE_KEYS = ['design', 'purchase', 'machine_install', 'elec_install', 'debug'];
 const STAGE_HEADERS = {

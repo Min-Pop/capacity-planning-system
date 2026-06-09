@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api.js';
 
 // API 基础 URL
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * Auth Store - 认证状态管理

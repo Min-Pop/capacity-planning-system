@@ -3,7 +3,9 @@ import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card'
 import { calculateStage } from '../utils/stageUtils';
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+import { API_BASE_URL } from '../config/api.js';
+
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * 交付计划看板页面 - 展示项目各阶段计划
