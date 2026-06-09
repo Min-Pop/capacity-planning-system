@@ -424,7 +424,11 @@ function getProjectsForDashboard(targetWeekNumber) {
 }
 
 function getProjectsForPlanning(targetWeekNumber = 'latest') {
-  if (!targetWeekNumber || targetWeekNumber === 'latest') {
+  const latestWeek = getLatestWeekNumber();
+
+  // 当目标周次为 latest、空值、或等于实际最新周次时，走 dashboard 合并逻辑
+  // 确保最新周缺失时，历史正式合同仍能正确计入已出货
+  if (!targetWeekNumber || targetWeekNumber === 'latest' || targetWeekNumber === latestWeek) {
     return getProjectsForDashboard('latest');
   }
 
