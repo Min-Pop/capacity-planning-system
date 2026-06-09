@@ -22,7 +22,8 @@ const STAGE_CARDS = [
     { key: 'elec', label: '电装中', color: 'text-[#8b5cf6]', bg: 'from-[rgba(139,92,246,0.15)] to-[rgba(139,92,246,0.05)]', border: 'border-[rgba(139,92,246,0.3)]' },
     { key: 'debug', label: '调试中', color: 'text-[#00ff88]', bg: 'from-[rgba(0,255,136,0.15)] to-[rgba(0,255,136,0.05)]', border: 'border-[rgba(0,255,136,0.3)]' },
     { key: 'fat', label: 'FAT中', color: 'text-[#ff3366]', bg: 'from-[rgba(255,51,102,0.15)] to-[rgba(255,51,102,0.05)]', border: 'border-[rgba(255,51,102,0.3)]' },
-    { key: 'ship', label: '待出货', color: 'text-[#64748b]', bg: 'from-[rgba(100,116,139,0.15)] to-[rgba(100,116,139,0.05)]', border: 'border-[rgba(100,116,139,0.3)]' }
+    { key: 'ship', label: '待出货', color: 'text-[#64748b]', bg: 'from-[rgba(100,116,139,0.15)] to-[rgba(100,116,139,0.05)]', border: 'border-[rgba(100,116,139,0.3)]' },
+    { key: 'done', label: '已出货', color: 'text-[#475569]', bg: 'from-[rgba(71,85,105,0.15)] to-[rgba(71,85,105,0.05)]', border: 'border-[rgba(71,85,105,0.3)]' }
 ];
 
 // 机型分类规则（与 machineTypes 表对应）
@@ -216,7 +217,7 @@ export function OverviewView({ filters, refreshKey }) {
             setCustomerData(Object.entries(customerMap).map(([name, value]) => ({ customer: name, quantity: value })));
 
             // 5. 阶段占比饼图（基于筛选后的数据，不按时间筛选）
-            const pieStats = { pending_design: 0, design: 0, purchase: 0, machine: 0, elec: 0, debug: 0, ship: 0 };
+            const pieStats = { pending_design: 0, design: 0, purchase: 0, machine: 0, elec: 0, debug: 0, ship: 0, done: 0 };
             filtered.forEach(p => {
                 const stageKey = calculateStage(p, today);
                 if (pieStats[stageKey] !== undefined) pieStats[stageKey]++;
@@ -228,7 +229,8 @@ export function OverviewView({ filters, refreshKey }) {
                 { stage: '机装中', quantity: pieStats.machine },
                 { stage: '电装中', quantity: pieStats.elec },
                 { stage: '调试中', quantity: pieStats.debug },
-                { stage: '已出货', quantity: pieStats.ship }
+                { stage: '待出货', quantity: pieStats.ship },
+                { stage: '已出货', quantity: pieStats.done }
             ].filter(d => d.quantity > 0));
 
             // 6. 机型分布数据

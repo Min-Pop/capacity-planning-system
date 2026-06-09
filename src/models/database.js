@@ -399,11 +399,12 @@ function getProjectsForDashboard(targetWeekNumber) {
   // 该周次的项目（活跃项目）
   const weekProjects = allProjects.filter(p => p.week_number === weekToUse);
 
-  // 如果用户选了特定周次（非 latest），只返回该周次
-  if (targetWeekNumber && targetWeekNumber !== 'latest') {
+  // 如果用户选了特定周次且不是最新周，只返回该周次
+  if (targetWeekNumber && targetWeekNumber !== 'latest' && weekToUse !== latestWeek) {
     return weekProjects;
   }
 
+  // 对于最新周（无论是显式传入还是通过 'latest'），合并已出货数据
   const currentSet = buildCurrentProjectSet(allProjects, latestWeek);
 
   const enrich = (project, lifecycleStatus, sourceWeekNumber) => {
@@ -425,11 +426,9 @@ function getProjectsForDashboard(targetWeekNumber) {
 
 function getProjectsForPlanning(targetWeekNumber = 'latest') {
   const latestWeek = getLatestWeekNumber();
-
-  // 当目标周次为 latest、空值、或等于实际最新周次时，走 dashboard 合并逻辑
-  // 确保最新周缺失时，历史正式合同仍能正确计入已出货
+  // 当请求的是最新周（显式传入或 'latest'），走 Dashboard 合并逻辑以包含已出货数据
   if (!targetWeekNumber || targetWeekNumber === 'latest' || targetWeekNumber === latestWeek) {
-    return getProjectsForDashboard('latest');
+    return getProjectsForDashboard(targetWeekNumber === latestWeek ? 'latest' : targetWeekNumber);
   }
 
   const { calculateStage } = require('../utils/stageUtils');
