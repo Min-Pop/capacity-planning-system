@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card';
+import { calculateStage } from '../utils/stageUtils';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
@@ -131,17 +132,21 @@ export function DeliveryPlan() {
             if (!filters.bases.includes(p.base)) return false;
     }
     
-    // 阶段过滤
+    // 阶段过滤（复用仓库统一阶段计算逻辑，独立阶段一一对应）
     if (filters.stage && filters.stage !== 'all') {
-            const stageMap = {
-        'design': p.design_end && !p.purchase_end,
-        'purchase': p.purchase_end && !p.machine_install_start,
-        'machine': p.machine_install_start && !p.machine_install_end,
-        'elec': p.elec_install_start && !p.elec_install_end,
-        'debug': p.debug_start && !p.debug_end,
-        'ship': p.ship_plan_date && !p.ship_ready_date
+            const stage = calculateStage(p);
+            const stageFilterMap = {
+        'design': ['pending_design', 'design'],
+        'purchase': ['purchase'],
+        'machine': ['machine'],
+        'elec': ['elec'],
+        'debug': ['debug'],
+        'fat': ['fat'],
+        'ship': ['ship'],
+        'done': ['done']
             };
-            if (!stageMap[filters.stage]) return false;
+            const allowedStages = stageFilterMap[filters.stage] || [filters.stage];
+            if (!allowedStages.includes(stage)) return false;
     }
     
     return true;
@@ -179,7 +184,7 @@ export function DeliveryPlan() {
             </div>
 
             {/* 筛选栏 */}
-            <Card glow>
+            <Card glow className="overflow-visible">
         <div className="flex flex-wrap gap-4 items-end">
                     <div className="flex-1 min-w-[180px]">
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">搜索</label>
@@ -256,52 +261,73 @@ export function DeliveryPlan() {
                             <option value="machine">机装中</option>
                             <option value="elec">电装中</option>
                             <option value="debug">调试中</option>
+                            <option value="fat">FAT中</option>
                             <option value="ship">待发货</option>
+                            <option value="done">已出货</option>
             </Select>
                     </div>
                     <Button onClick={() => fetchProjects()}>筛选</Button>
         </div>
             </Card>
 
-            {/* 统计卡片 */}
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        <Card variant="primary" className="p-4">
+            {/* 统计卡片（互斥分组，每个项目只计入一个阶段，总和等于总项目数） */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10 gap-3">
+        <Card variant="primary" className="p-3">
                     <div className="text-xs text-[#94a3b8]">总项目数</div>
                     <div className="text-2xl font-bold text-white">{filteredProjects.length}</div>
         </Card>
-        <Card variant="success" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">BOM计划</div>
-                    <div className="text-2xl font-bold text-[#00ff88]">
-            {filteredProjects.filter(p => p.design_end).length}
+        <Card variant="secondary" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">待设计</div>
+                    <div className="text-2xl font-bold text-[#64748b]">
+            {filteredProjects.filter(p => calculateStage(p) === 'pending_design').length}
                     </div>
         </Card>
-        <Card variant="warning" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">齐料计划</div>
+        <Card variant="success" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">设计中</div>
+                    <div className="text-2xl font-bold text-[#7c3aed]">
+            {filteredProjects.filter(p => calculateStage(p) === 'design').length}
+                    </div>
+        </Card>
+        <Card variant="warning" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">采购中</div>
                     <div className="text-2xl font-bold text-[#f59e0b]">
-            {filteredProjects.filter(p => p.purchase_end).length}
+            {filteredProjects.filter(p => calculateStage(p) === 'purchase').length}
                     </div>
         </Card>
-        <Card variant="primary" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">机装计划</div>
+        <Card variant="primary" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">机装中</div>
                     <div className="text-2xl font-bold text-[#00d4ff]">
-            {filteredProjects.filter(p => p.machine_install_start).length}
+            {filteredProjects.filter(p => calculateStage(p) === 'machine').length}
                     </div>
         </Card>
-        <Card variant="accent" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">调试计划</div>
-                    <div className="text-2xl font-bold text-[#a78bfa]">
-            {filteredProjects.filter(p => p.debug_end).length}
+        <Card variant="accent" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">电装中</div>
+                    <div className="text-2xl font-bold text-[#8b5cf6]">
+            {filteredProjects.filter(p => calculateStage(p) === 'elec').length}
                     </div>
         </Card>
-        <Card variant="success" className="p-4">
-                    <div className="text-xs text-[#94a3b8]">本月计划出货</div>
+        <Card variant="success" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">调试中</div>
                     <div className="text-2xl font-bold text-[#00ff88]">
-            {filteredProjects.filter(p => {
-                            if (!p.ship_plan_date) return false;
-                            const shipDate = new Date(p.ship_plan_date);
-                            const now = new Date();
-                            return shipDate.getMonth() === now.getMonth() && shipDate.getFullYear() === now.getFullYear();
-            }).length}
+            {filteredProjects.filter(p => calculateStage(p) === 'debug').length}
+                    </div>
+        </Card>
+        <Card variant="danger" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">FAT中</div>
+                    <div className="text-2xl font-bold text-[#ff3366]">
+            {filteredProjects.filter(p => calculateStage(p) === 'fat').length}
+                    </div>
+        </Card>
+        <Card variant="warning" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">待出货</div>
+                    <div className="text-2xl font-bold text-[#f59e0b]">
+            {filteredProjects.filter(p => calculateStage(p) === 'ship').length}
+                    </div>
+        </Card>
+        <Card variant="secondary" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">已出货</div>
+                    <div className="text-2xl font-bold text-[#475569]">
+            {filteredProjects.filter(p => calculateStage(p) === 'done').length}
                     </div>
         </Card>
             </div>

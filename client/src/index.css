@@ -126,6 +126,11 @@
     box-shadow: var(--glow-primary);
     transform: translateY(-2px);
   }
+
+  /* 强制 overflow visible，用于下拉菜单不被裁剪 */
+  .overflow-visible {
+    overflow: visible !important;
+  }
   
   .card-header {
     display: flex;
