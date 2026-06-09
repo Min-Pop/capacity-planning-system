@@ -102,12 +102,15 @@ export function DeliveryPlan() {
     const filteredProjects = projects.filter(p => {
     // 搜索过滤
     if (filters.search) {
-            const search = filters.search.toLowerCase();
-            const matchSearch = (
-        p.contract_no?.toLowerCase().includes(search) ||
-        p.process_name?.toLowerCase().includes(search) ||
-        p.region?.toLowerCase().includes(search) ||
-        p.customer?.toLowerCase().includes(search)
+            const search = String(filters.search).trim().toLocaleLowerCase();
+            const searchableFields = [
+                p.contract_no,
+                p.process_name,
+                p.region,
+                p.customer
+            ];
+            const matchSearch = searchableFields.some(field =>
+                String(field ?? '').toLocaleLowerCase().includes(search)
             );
             if (!matchSearch) return false;
     }

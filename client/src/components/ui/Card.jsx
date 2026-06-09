@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -203,13 +204,45 @@ export function MultiSelect({
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const [searchText, setSearchText] = useState('');
+    const [menuStyle, setMenuStyle] = useState(null);
     const containerRef = useRef(null);
+    const menuRef = useRef(null);
     const searchInputRef = useRef(null);
+
+    useEffect(() => {
+    if (!isOpen) {
+            setMenuStyle(null);
+            return undefined;
+    }
+
+    const updateMenuPosition = () => {
+            const trigger = containerRef.current?.querySelector('button');
+            if (!trigger) return;
+            const rect = trigger.getBoundingClientRect();
+            setMenuStyle({
+        position: 'fixed',
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: Math.max(rect.width, 220),
+        zIndex: 10000
+            });
+    };
+
+    updateMenuPosition();
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+    return () => {
+            window.removeEventListener('resize', updateMenuPosition);
+            window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+    }, [isOpen]);
     
     // 点击外部关闭
     useEffect(() => {
     const handleClickOutside = (e) => {
-            if (containerRef.current && !containerRef.current.contains(e.target)) {
+            const clickedTrigger = containerRef.current?.contains(e.target);
+            const clickedMenu = menuRef.current?.contains(e.target);
+            if (!clickedTrigger && !clickedMenu) {
         setIsOpen(false);
         setSearchText('');
             }
@@ -251,9 +284,10 @@ export function MultiSelect({
     // 搜索过滤：已选项始终显示，未选项按搜索文本过滤
     const filteredOptions = options.map(option => {
         const isSelected = value.includes(option.value);
-        const matchesSearch = !searchText || 
-            option.label.toLowerCase().includes(searchText.toLowerCase()) ||
-            option.value.toLowerCase().includes(searchText.toLowerCase());
+        const normalizedSearch = String(searchText).toLocaleLowerCase();
+        const matchesSearch = !normalizedSearch ||
+            String(option.label ?? '').toLocaleLowerCase().includes(normalizedSearch) ||
+            String(option.value ?? '').toLocaleLowerCase().includes(normalizedSearch);
         return { ...option, isSelected, matchesSearch, visible: isSelected || matchesSearch };
     });
     
@@ -289,19 +323,11 @@ export function MultiSelect({
             </button>
             
             {/* 下拉面板 - 使用 fixed 定位避免被父容器裁剪，提高 z-index */}
-            {isOpen && (
-        <div 
-            className="fixed z-[99999] py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-72 overflow-y-auto"
-            style={(() => {
-                const rect = containerRef.current?.getBoundingClientRect();
-                if (!rect) return {};
-                return {
-                    left: rect.left,
-                    top: rect.bottom + 4,
-                    width: Math.max(rect.width, 220),
-                    minWidth: rect.width,
-                };
-            })()}
+            {isOpen && menuStyle && createPortal(
+        <div
+            ref={menuRef}
+            className="py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-72 overflow-y-auto"
+            style={menuStyle}
         >
                     {/* 搜索输入框 */}
                     <div className="px-3 pb-2 mb-2 border-b border-[rgba(255,255,255,0.05)]">
@@ -386,7 +412,8 @@ export function MultiSelect({
                             </div>
                         )}
                     </div>
-        </div>
+        </div>,
+                document.body
             )}
     </div>
     );
