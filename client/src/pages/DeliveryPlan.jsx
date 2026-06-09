@@ -184,7 +184,7 @@ export function DeliveryPlan() {
             </div>
 
             {/* 筛选栏 */}
-            <Card glow className="overflow-visible">
+            <Card glow className="overflow-visible relative z-40">
         <div className="flex flex-wrap gap-4 items-end">
                     <div className="flex-1 min-w-[180px]">
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">搜索</label>
@@ -194,7 +194,7 @@ export function DeliveryPlan() {
                             onChange={(e) => setFilters({ ...filters, search: e.target.value })}
             />
                     </div>
-                    <div className="w-28">
+                    <div className="w-36">
             <MultiSelect
                             key={`customer-${projects.length}`}
                             label="客户"
@@ -204,7 +204,7 @@ export function DeliveryPlan() {
                             onChange={(value) => setFilters({ ...filters, customers: value })}
             />
                     </div>
-                    <div className="w-28">
+                    <div className="w-36">
             <MultiSelect
                             key={`region-${projects.length}`}
                             label="区域"
@@ -214,7 +214,7 @@ export function DeliveryPlan() {
                             onChange={(value) => setFilters({ ...filters, regions: value })}
             />
                     </div>
-                    <div className="w-32">
+                    <div className="w-40">
             <MultiSelect
                             key={`line-${projects.length}`}
                             label="拉线"
@@ -224,7 +224,7 @@ export function DeliveryPlan() {
                             onChange={(value) => setFilters({ ...filters, lines: value })}
             />
                     </div>
-                    <div className="w-32">
+                    <div className="w-40">
             <MultiSelect
                             key={`base-${projects.length}`}
                             label="基地"

@@ -190,7 +190,8 @@ export function Select({ className, children, ...props }) {
 }
 
 /**
- * MultiSelect 组件 - 多选筛选器（纵向列表）
+ * MultiSelect 组件 - 可搜索多选筛选器（纵向列表）
+ * 支持：输入搜索实时过滤、多选、全选、清空、点击外部关闭
  */
 export function MultiSelect({ 
     label, 
@@ -201,18 +202,28 @@ export function MultiSelect({
     className 
 }) {
     const [isOpen, setIsOpen] = useState(false);
+    const [searchText, setSearchText] = useState('');
     const containerRef = useRef(null);
+    const searchInputRef = useRef(null);
     
     // 点击外部关闭
     useEffect(() => {
     const handleClickOutside = (e) => {
             if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
+        setSearchText('');
             }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+    
+    // 打开下拉时聚焦搜索框
+    useEffect(() => {
+        if (isOpen && searchInputRef.current) {
+            setTimeout(() => searchInputRef.current.focus(), 10);
+        }
+    }, [isOpen]);
     
     const handleToggleOption = (optionValue) => {
     const newValue = value.includes(optionValue)
@@ -237,6 +248,24 @@ export function MultiSelect({
         ? options.find(o => o.value === value[0])?.label
         : `已选 ${value.length} 项`;
     
+    // 搜索过滤：已选项始终显示，未选项按搜索文本过滤
+    const filteredOptions = options.map(option => {
+        const isSelected = value.includes(option.value);
+        const matchesSearch = !searchText || 
+            option.label.toLowerCase().includes(searchText.toLowerCase()) ||
+            option.value.toLowerCase().includes(searchText.toLowerCase());
+        return { ...option, isSelected, matchesSearch, visible: isSelected || matchesSearch };
+    });
+    
+    // 排序：已选项在前，未选项在后
+    const sortedOptions = [...filteredOptions].sort((a, b) => {
+        if (a.isSelected && !b.isSelected) return -1;
+        if (!a.isSelected && b.isSelected) return 1;
+        return 0;
+    });
+    
+    const visibleOptions = sortedOptions.filter(o => o.visible);
+    
     return (
     <div ref={containerRef} className={cn('relative', isOpen && 'z-[100]', className)}>
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">{label}</label>
@@ -259,9 +288,49 @@ export function MultiSelect({
         <span className="text-[#64748b]">{isOpen ? '▲' : '▼'}</span>
             </button>
             
-            {/* 下拉面板 */}
+            {/* 下拉面板 - 使用 fixed 定位避免被父容器裁剪，提高 z-index */}
             {isOpen && (
-        <div className="absolute z-[9999] top-full left-0 right-0 mt-1 py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto">
+        <div 
+            className="fixed z-[99999] py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-72 overflow-y-auto"
+            style={(() => {
+                const rect = containerRef.current?.getBoundingClientRect();
+                if (!rect) return {};
+                return {
+                    left: rect.left,
+                    top: rect.bottom + 4,
+                    width: Math.max(rect.width, 220),
+                    minWidth: rect.width,
+                };
+            })()}
+        >
+                    {/* 搜索输入框 */}
+                    <div className="px-3 pb-2 mb-2 border-b border-[rgba(255,255,255,0.05)]">
+                        <div className="relative">
+                            <input
+                                ref={searchInputRef}
+                                type="text"
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                                placeholder="输入关键词搜索..."
+                                className={cn(
+                                    'w-full px-3 py-1.5 pr-7 text-sm rounded-md border transition-all',
+                                    'bg-[rgba(0,0,0,0.3)] border-[rgba(255,255,255,0.1)] text-white',
+                                    'placeholder:text-[#475569]',
+                                    'focus:outline-none focus:border-[rgba(0,212,255,0.5)]'
+                                )}
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                            {searchText && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setSearchText(''); searchInputRef.current?.focus(); }}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#94a3b8] text-xs"
+                                >
+                                    ✕
+                                </button>
+                            )}
+                        </div>
+                    </div>
                     {/* 操作按钮 */}
                     <div className="flex gap-2 px-3 pb-2 mb-2 border-b border-[rgba(255,255,255,0.05)]">
             <button
@@ -279,12 +348,16 @@ export function MultiSelect({
             >
                             清空
             </button>
+            <span className="text-[#475569]">|</span>
+            <span className="text-xs text-[#475569]">
+                已选 {value.length}/{options.length}
+            </span>
                     </div>
                     
                     {/* 纵向选项列表 */}
                     <div className="flex flex-col">
-            {options.map((option) => {
-                            const isSelected = value.includes(option.value);
+            {visibleOptions.length > 0 ? visibleOptions.map((option) => {
+                            const isSelected = option.isSelected;
                             return (
                 <button
                                     key={option.value}
@@ -297,17 +370,21 @@ export function MultiSelect({
                                     )}
                 >
                                     <span className={cn(
-                    'w-4 h-4 rounded border flex items-center justify-center transition-all',
+                    'w-4 h-4 rounded border flex items-center justify-center transition-all shrink-0',
                     isSelected 
                                             ? 'bg-[#00d4ff] border-[#00d4ff]' 
                                             : 'border-[rgba(255,255,255,0.2)]'
                                     )}>
                     {isSelected && <span className="text-[#0a0e1a] text-xs">✓</span>}
                                     </span>
-                                    <span>{option.label}</span>
+                                    <span className="truncate">{option.label}</span>
                 </button>
                             );
-            })}
+            }) : (
+                            <div className="px-3 py-4 text-sm text-[#64748b] text-center">
+                                无匹配选项
+                            </div>
+                        )}
                     </div>
         </div>
             )}
