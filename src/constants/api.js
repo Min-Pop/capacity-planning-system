@@ -12,7 +12,7 @@ const API_CONFIG = {
     USER_KEY: 'user_info',
     REMEMBERED_USERNAME_KEY: 'remembered_username',
     BASE_URL_KEY: 'api_base_url',
-    DEFAULT_BASE_URL: 'http://localhost:3004/api',
+    DEFAULT_BASE_URL: '/api',
 };
 
 /** HTTP 状态码 */

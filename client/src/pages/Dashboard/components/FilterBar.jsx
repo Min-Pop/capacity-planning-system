@@ -5,8 +5,9 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '@config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const MACHINE_TYPE_RULES = [
     { name: '超声波', keywords: ['超声波'] },

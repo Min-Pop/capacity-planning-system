@@ -9,11 +9,10 @@
 import { useEffect, useState, useMemo } from 'react';
 import axios from 'axios';
 import { useAuthStore } from '../../../stores/auth';
+import { API_BASE_URL } from '@config/api';
 import { ChartCard } from '../components/ChartCard';
-import { ChartRenderer } from '../components/ChartRenderer';
-import { calculateStage } from '../../../utils/stageUtils';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const STAGE_CARDS = [
     { key: 'pending_design', label: '待设计', color: 'text-[#94a3b8]', bg: 'from-[rgba(100,116,139,0.15)] to-[rgba(100,116,139,0.05)]', border: 'border-[rgba(100,116,139,0.3)]' },

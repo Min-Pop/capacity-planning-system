@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card';
 import { calculateStage, getStageLabel, getStageColor } from '../utils/stageUtils';
 import axios from 'axios';
+import { API_BASE_URL } from '@config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * 交付计划看板页面 - 展示项目各阶段计划

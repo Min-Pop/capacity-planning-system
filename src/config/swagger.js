@@ -18,8 +18,8 @@ const options = {
     },
     servers: [
       {
-        url: 'http://localhost:3004/api',
-        description: '开发服务器'
+        url: '/api',
+        description: '当前服务器'
       }
     ],
     components: {

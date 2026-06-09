@@ -4,8 +4,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '@config/api';
 
-const API_BASE = 'http://localhost:3004/api';
+// const API_BASE = 'http://localhost:3004/api';
 
 export function useSpaceAnalysis({ year, base } = {}) {
     const [data, setData] = useState([]);
