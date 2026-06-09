@@ -24,6 +24,7 @@ export function Card({
     const variants = {
     default: 'card',
     primary: 'card border-tech-blue',
+    secondary: 'card border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.03)]',
     success: 'card border-tech-green',
     warning: 'card border-tech-yellow',
     danger: 'card border-tech-red',
@@ -237,7 +238,7 @@ export function MultiSelect({
         : `已选 ${value.length} 项`;
     
     return (
-    <div ref={containerRef} className={cn('relative z-[100]', className)}>
+    <div ref={containerRef} className={cn('relative', isOpen && 'z-[100]', className)}>
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">{label}</label>
             
             {/* 触发按钮 */}

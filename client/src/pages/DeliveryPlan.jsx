@@ -132,16 +132,18 @@ export function DeliveryPlan() {
             if (!filters.bases.includes(p.base)) return false;
     }
     
-    // 阶段过滤（复用仓库统一阶段计算逻辑）
+    // 阶段过滤（复用仓库统一阶段计算逻辑，独立阶段一一对应）
     if (filters.stage && filters.stage !== 'all') {
             const stage = calculateStage(p);
             const stageFilterMap = {
         'design': ['pending_design', 'design'],
         'purchase': ['purchase'],
-        'machine': ['machine', 'elec'],
+        'machine': ['machine'],
         'elec': ['elec'],
-        'debug': ['debug', 'fat'],
-        'ship': ['ship', 'done']
+        'debug': ['debug'],
+        'fat': ['fat'],
+        'ship': ['ship'],
+        'done': ['done']
             };
             const allowedStages = stageFilterMap[filters.stage] || [filters.stage];
             if (!allowedStages.includes(stage)) return false;
@@ -259,7 +261,9 @@ export function DeliveryPlan() {
                             <option value="machine">机装中</option>
                             <option value="elec">电装中</option>
                             <option value="debug">调试中</option>
+                            <option value="fat">FAT中</option>
                             <option value="ship">待发货</option>
+                            <option value="done">已出货</option>
             </Select>
                     </div>
                     <Button onClick={() => fetchProjects()}>筛选</Button>
