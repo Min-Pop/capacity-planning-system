@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -190,7 +191,7 @@ export function Select({ className, children, ...props }) {
 }
 
 /**
- * MultiSelect 组件 - 多选筛选器（纵向列表）
+ * MultiSelect 组件 - 可输入搜索 + 下拉多选筛选器
  */
 export function MultiSelect({ 
     label, 
@@ -201,117 +202,214 @@ export function MultiSelect({
     className 
 }) {
     const [isOpen, setIsOpen] = useState(false);
+    const [searchText, setSearchText] = useState('');
+    const [menuStyle, setMenuStyle] = useState(null);
     const containerRef = useRef(null);
+    const menuRef = useRef(null);
+    const searchInputRef = useRef(null);
+    
+    // 计算下拉菜单位置
+    useEffect(() => {
+        if (!isOpen) {
+            setMenuStyle(null);
+            return undefined;
+        }
+
+        const updateMenuPosition = () => {
+            const trigger = containerRef.current?.querySelector('button');
+            if (!trigger) return;
+            const rect = trigger.getBoundingClientRect();
+            setMenuStyle({
+                position: 'fixed',
+                top: rect.bottom + 4,
+                left: rect.left,
+                width: Math.max(rect.width, 200),
+                zIndex: 10000
+            });
+        };
+
+        updateMenuPosition();
+        window.addEventListener('resize', updateMenuPosition);
+        window.addEventListener('scroll', updateMenuPosition, true);
+        return () => {
+            window.removeEventListener('resize', updateMenuPosition);
+            window.removeEventListener('scroll', updateMenuPosition, true);
+        };
+    }, [isOpen]);
     
     // 点击外部关闭
     useEffect(() => {
-    const handleClickOutside = (e) => {
-            if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setIsOpen(false);
+        const handleClickOutside = (e) => {
+            const clickedTrigger = containerRef.current?.contains(e.target);
+            const clickedMenu = menuRef.current?.contains(e.target);
+            if (!clickedTrigger && !clickedMenu) {
+                setIsOpen(false);
+                setSearchText('');
             }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
     
+    // 打开下拉时聚焦搜索框
+    useEffect(() => {
+        if (isOpen && searchInputRef.current) {
+            setTimeout(() => searchInputRef.current.focus(), 50);
+        }
+    }, [isOpen]);
+    
+    // 过滤选项
+    const filteredOptions = searchText.trim()
+        ? options.filter(o => 
+            String(o.label).toLocaleLowerCase().includes(searchText.toLocaleLowerCase())
+        )
+        : options;
+    
     const handleToggleOption = (optionValue) => {
-    const newValue = value.includes(optionValue)
+        const newValue = value.includes(optionValue)
             ? value.filter(v => v !== optionValue)
             : [...value, optionValue];
-    onChange?.(newValue);
+        onChange?.(newValue);
     };
     
     const handleSelectAll = () => {
-    onChange?.(options.map(o => o.value));
+        const allFilteredValues = filteredOptions.map(o => o.value);
+        // 合并已选中的和当前过滤出的未选中项
+        const newValue = [...new Set([...value, ...allFilteredValues])];
+        onChange?.(newValue);
     };
     
     const handleClearAll = () => {
-    onChange?.([]);
+        if (searchText.trim()) {
+            // 有搜索时只清空当前过滤出的选项
+            const filteredValues = filteredOptions.map(o => o.value);
+            const newValue = value.filter(v => !filteredValues.includes(v));
+            onChange?.(newValue);
+        } else {
+            onChange?.([]);
+        }
     };
     
     const displayText = value.length === 0 
-    ? placeholder 
-    : value.length === options.length 
+        ? placeholder 
+        : value.length === options.length 
             ? '全部'
             : value.length === 1
-        ? options.find(o => o.value === value[0])?.label
-        : `已选 ${value.length} 项`;
+                ? options.find(o => o.value === value[0])?.label
+                : `已选 ${value.length} 项`;
     
     return (
-    <div ref={containerRef} className={cn('relative', isOpen && 'z-[100]', className)}>
+        <div ref={containerRef} className={cn('relative', isOpen && 'z-[100]', className)}>
             <label className="block text-sm text-[#94a3b8] mb-2 font-medium">{label}</label>
             
             {/* 触发按钮 */}
             <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className={cn(
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                className={cn(
                     'w-full px-3 py-2 text-left text-sm rounded-lg border transition-all',
                     'bg-[rgba(0,0,0,0.3)] border-[rgba(255,255,255,0.1)]',
                     'hover:border-[rgba(0,212,255,0.3)] focus:border-[rgba(0,212,255,0.5)]',
                     'flex items-center justify-between',
                     isOpen && 'border-[rgba(0,212,255,0.5)]'
-        )}
+                )}
             >
-        <span className={value.length === 0 ? 'text-[#64748b]' : 'text-white'}>
+                <span className={value.length === 0 ? 'text-[#64748b]' : 'text-white'}>
                     {displayText}
-        </span>
-        <span className="text-[#64748b]">{isOpen ? '▲' : '▼'}</span>
+                </span>
+                <span className="text-[#64748b]">{isOpen ? '▲' : '▼'}</span>
             </button>
             
-            {/* 下拉面板 */}
-            {isOpen && (
-        <div className="absolute z-[9999] top-full left-0 right-0 mt-1 py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto">
+            {/* 下拉面板 - 使用 createPortal 渲染到 body */}
+            {isOpen && menuStyle && createPortal(
+                <div
+                    ref={menuRef}
+                    style={menuStyle}
+                    className="py-2 rounded-lg border border-[rgba(0,212,255,0.2)] bg-[#1a1f3a] shadow-[0_4px_20px_rgba(0,0,0,0.5)] max-h-64 overflow-y-auto"
+                >
+                    {/* 搜索输入框 */}
+                    <div className="px-3 pb-2 mb-2 border-b border-[rgba(255,255,255,0.05)]">
+                        <input
+                            ref={searchInputRef}
+                            type="text"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder="输入关键词搜索..."
+                            className={cn(
+                                'w-full px-2 py-1.5 text-sm rounded border transition-all',
+                                'bg-[rgba(0,0,0,0.3)] border-[rgba(255,255,255,0.1)]',
+                                'text-white placeholder:text-[#475569]',
+                                'focus:outline-none focus:border-[rgba(0,212,255,0.5)]'
+                            )}
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    </div>
+                    
                     {/* 操作按钮 */}
                     <div className="flex gap-2 px-3 pb-2 mb-2 border-b border-[rgba(255,255,255,0.05)]">
-            <button
+                        <button
                             type="button"
                             onClick={handleSelectAll}
                             className="text-xs text-[#00d4ff] hover:text-[#66e5ff] transition-colors"
-            >
+                        >
                             全选
-            </button>
-            <span className="text-[#475569]">|</span>
-            <button
+                        </button>
+                        <span className="text-[#475569]">|</span>
+                        <button
                             type="button"
                             onClick={handleClearAll}
                             className="text-xs text-[#64748b] hover:text-[#94a3b8] transition-colors"
-            >
+                        >
                             清空
-            </button>
+                        </button>
+                        {searchText.trim() && (
+                            <>
+                                <span className="text-[#475569]">|</span>
+                                <span className="text-xs text-[#475569]">
+                                    匹配 {filteredOptions.length} 项
+                                </span>
+                            </>
+                        )}
                     </div>
                     
                     {/* 纵向选项列表 */}
                     <div className="flex flex-col">
-            {options.map((option) => {
-                            const isSelected = value.includes(option.value);
-                            return (
-                <button
-                                    key={option.value}
-                                    type="button"
-                                    onClick={() => handleToggleOption(option.value)}
-                                    className={cn(
-                    'px-3 py-2 text-left text-sm flex items-center gap-2 transition-all',
-                    'hover:bg-[rgba(0,212,255,0.05)]',
-                    isSelected ? 'text-[#00d4ff]' : 'text-[#94a3b8]'
-                                    )}
-                >
-                                    <span className={cn(
-                    'w-4 h-4 rounded border flex items-center justify-center transition-all',
-                    isSelected 
-                                            ? 'bg-[#00d4ff] border-[#00d4ff]' 
-                                            : 'border-[rgba(255,255,255,0.2)]'
-                                    )}>
-                    {isSelected && <span className="text-[#0a0e1a] text-xs">✓</span>}
-                                    </span>
-                                    <span>{option.label}</span>
-                </button>
-                            );
-            })}
+                        {filteredOptions.length === 0 ? (
+                            <div className="px-3 py-3 text-sm text-[#64748b] text-center">
+                                无匹配选项
+                            </div>
+                        ) : (
+                            filteredOptions.map((option) => {
+                                const isSelected = value.includes(option.value);
+                                return (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        onClick={() => handleToggleOption(option.value)}
+                                        className={cn(
+                                            'px-3 py-2 text-left text-sm flex items-center gap-2 transition-all',
+                                            'hover:bg-[rgba(0,212,255,0.05)]',
+                                            isSelected ? 'text-[#00d4ff]' : 'text-[#94a3b8]'
+                                        )}
+                                    >
+                                        <span className={cn(
+                                            'w-4 h-4 rounded border flex items-center justify-center transition-all',
+                                            isSelected 
+                                                ? 'bg-[#00d4ff] border-[#00d4ff]' 
+                                                : 'border-[rgba(255,255,255,0.2)]'
+                                        )}>
+                                            {isSelected && <span className="text-[#0a0e1a] text-xs">✓</span>}
+                                        </span>
+                                        <span>{option.label}</span>
+                                    </button>
+                                );
+                            })
+                        )}
                     </div>
-        </div>
+                </div>,
+                document.body
             )}
-    </div>
+        </div>
     );
 }
 

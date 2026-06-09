@@ -194,7 +194,7 @@ export function DeliveryPlan() {
                             onChange={(e) => setFilters({ ...filters, search: e.target.value })}
             />
                     </div>
-                    <div className="w-28">
+                    <div className="w-40">
             <MultiSelect
                             key={`customer-${projects.length}`}
                             label="客户"
@@ -204,7 +204,7 @@ export function DeliveryPlan() {
                             onChange={(value) => setFilters({ ...filters, customers: value })}
             />
                     </div>
-                    <div className="w-28">
+                    <div className="w-40">
             <MultiSelect
                             key={`region-${projects.length}`}
                             label="区域"
@@ -214,7 +214,7 @@ export function DeliveryPlan() {
                             onChange={(value) => setFilters({ ...filters, regions: value })}
             />
                     </div>
-                    <div className="w-32">
+                    <div className="w-40">
             <MultiSelect
                             key={`line-${projects.length}`}
                             label="拉线"
@@ -224,7 +224,7 @@ export function DeliveryPlan() {
                             onChange={(value) => setFilters({ ...filters, lines: value })}
             />
                     </div>
-                    <div className="w-32">
+                    <div className="w-40">
             <MultiSelect
                             key={`base-${projects.length}`}
                             label="基地"
