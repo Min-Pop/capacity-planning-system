@@ -13,7 +13,7 @@ module.exports = defineConfig({
     baseURL: 'http://localhost:3004',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: process.env.PW_VIDEO ? 'retain-on-failure' : 'off',
   },
   projects: [
     {

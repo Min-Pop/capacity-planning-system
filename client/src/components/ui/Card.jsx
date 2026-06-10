@@ -19,8 +19,13 @@ export function Card({
     icon,
     actions,
     glow = false,
-    variant = 'default'
+    variant = 'default',
+    details = null,
+    detailTitle = null
 }) {
+    const resolvedDetails = details || (className?.includes('p-3')
+    ? '当前筛选条件下的实时统计；更改筛选项后同步更新。'
+    : null);
     const variants = {
     default: 'card',
     primary: 'card border-tech-blue',
@@ -32,7 +37,7 @@ export function Card({
     };
 
     return (
-    <div className={cn(variants[variant], glow && 'hover-lift', className)}>
+    <div className={cn(variants[variant], resolvedDetails && 'group relative', glow && 'hover-lift', className)}>
             {(title || actions) && (
         <div className="card-header">
                     <div className="flex items-center gap-3">
@@ -47,6 +52,21 @@ export function Card({
         </div>
             )}
             <div className="card-body">{children}</div>
+            {resolvedDetails && (
+        <div
+                    role="tooltip"
+                    className={cn(
+            'pointer-events-none absolute left-3 right-3 top-full z-50 mt-2',
+            'rounded-lg border border-[rgba(0,212,255,0.25)] bg-[#0f172a] px-3 py-2',
+            'text-xs leading-5 text-[#cbd5e1] shadow-[0_10px_30px_rgba(0,0,0,0.35)]',
+            'opacity-0 translate-y-1 transition-all duration-150',
+            'group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0'
+                    )}
+        >
+                    <div className="font-medium text-white mb-1">{detailTitle || title || '卡片详情'}</div>
+                    <div>{resolvedDetails}</div>
+        </div>
+            )}
     </div>
     );
 }
@@ -61,7 +81,8 @@ export function StatCard({
     isPositive = true,
     variant = 'blue',
     icon = null,
-    subValue = null
+    subValue = null,
+    details = null
 }) {
     const variantStyles = {
     blue: {
@@ -97,10 +118,12 @@ export function StatCard({
     };
 
     const style = variantStyles[variant];
+    const resolvedDetails = details || subValue;
 
     return (
     <div className={cn(
             'stat-card',
+            resolvedDetails && 'group relative',
             'border-t-[3px]',
             style.border,
             style.glow
@@ -129,6 +152,21 @@ export function StatCard({
                     </div>
         )}
             </div>
+            {resolvedDetails && (
+        <div
+                    role="tooltip"
+                    className={cn(
+            'pointer-events-none absolute left-4 right-4 top-full z-50 mt-2',
+            'rounded-lg border border-[rgba(0,212,255,0.25)] bg-[#0f172a] px-3 py-2',
+            'text-xs leading-5 text-[#cbd5e1] shadow-[0_10px_30px_rgba(0,0,0,0.35)]',
+            'opacity-0 translate-y-1 transition-all duration-150',
+            'group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0'
+                    )}
+        >
+                    <div className="font-medium text-white mb-1">{title}详情</div>
+                    <div>{resolvedDetails}</div>
+        </div>
+            )}
     </div>
     );
 }
