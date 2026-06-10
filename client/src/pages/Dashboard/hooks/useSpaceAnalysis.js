@@ -19,10 +19,10 @@ export function useSpaceAnalysis({ year, base } = {}) {
         setError(null);
         try {
             const [analysisRes, configRes] = await Promise.all([
-                axios.get(`${API_BASE}/space/analysis`, {
+                axios.get(`${API_BASE_URL}/space/analysis`, {
                     params: { year, base }
                 }),
-                axios.get(`${API_BASE}/space/config`, {
+                axios.get(`${API_BASE_URL}/space/config`, {
                     params: { year }
                 })
             ]);
