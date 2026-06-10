@@ -276,10 +276,15 @@ export function Manpower() {
         }
     };
 
-    const totalConfig = PERSONNEL_KEYS.reduce(
-        (sum, k) => sum + Number(configData?.personnel?.[k.key] || editForm.personnel?.[k.key] || 0),
-        0
-    );
+    const totalConfig = base === 'all'
+        ? allConfigs.reduce((total, { data: cfg }) => total + PERSONNEL_KEYS.reduce(
+            (sum, k) => sum + Number(cfg?.personnel?.[k.key] || 0),
+            0
+        ), 0)
+        : PERSONNEL_KEYS.reduce(
+            (sum, k) => sum + Number(configData?.personnel?.[k.key] || editForm.personnel?.[k.key] || 0),
+            0
+        );
     const totalMaxDemand = Object.values(summary).reduce((s, v) => s + (v?.max || 0), 0);
     const activeStageConfig = MANPOWER_STAGES.find(stage => stage.key === activeStage) || MANPOWER_STAGES[0];
 
