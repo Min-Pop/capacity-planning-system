@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input } from '../components/ui/Card';
 import { useAuthStore } from '../stores/auth';
+import { clearExpiredAuth } from '../config/api';
 
 /**
  * Login 页面 - 科技风格登录页
@@ -14,6 +15,10 @@ export function Login() {
     username: '',
     password: ''
     });
+
+    useEffect(() => {
+    clearExpiredAuth();
+    }, []);
     
     const handleSubmit = async (e) => {
     e.preventDefault();

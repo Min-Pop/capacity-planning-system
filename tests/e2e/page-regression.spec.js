@@ -14,6 +14,24 @@ async function login(page) {
 }
 
 test.describe('real page regressions', () => {
+  test('expired auth token redirects to login instead of showing stale load failure', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('auth-storage', JSON.stringify({
+        state: {
+          user: { id: 1, username: 'admin-001', name: 'Admin' },
+          token: 'expired-token',
+          isAuthenticated: true
+        },
+        version: 0
+      }));
+    });
+
+    await page.goto('/manpower');
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.poll(async () => page.evaluate(() => localStorage.getItem('auth-storage'))).toBeNull();
+  });
+
   test('delivery plan cards keep hover details and real data', async ({ page }) => {
     await login(page);
 
