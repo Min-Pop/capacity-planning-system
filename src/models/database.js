@@ -423,22 +423,55 @@ function getProjectsForDashboard(targetWeekNumber) {
   return [...current, ...shipped];
 }
 
-function getProjectsForPlanning(targetWeekNumber = 'latest') {
-  if (!targetWeekNumber || targetWeekNumber === 'latest') {
-    return getProjectsForDashboard('latest');
+function buildProjectSetAtWeek(projects, targetWeek) {
+  if (!targetWeek) {
+    return { active: [], shipped: [] };
   }
 
+  const { buildCurrentProjectSet } = require('../utils/projectIdentity');
+  const scopedProjects = projects.filter(project =>
+    (project.week_number || '').localeCompare(targetWeek) <= 0
+  );
+
+  return buildCurrentProjectSet(scopedProjects, targetWeek);
+}
+
+function enrichProjectSet(projectSet, targetWeek) {
   const { calculateStage } = require('../utils/stageUtils');
-  return getProjectsByWeek(targetWeekNumber).map(project => {
+  const enrich = (project, lifecycleStatus, sourceWeekNumber) => {
     const enriched = {
       ...project,
       imported_current_stage: project.current_stage,
-      lifecycle_status: 'active',
-      source_week_number: targetWeekNumber
+      lifecycle_status: lifecycleStatus,
+      source_week_number: sourceWeekNumber
     };
     enriched.current_stage = calculateStage(enriched);
     return enriched;
-  });
+  };
+
+  return [
+    ...projectSet.active.map(project => enrich(project, 'active', targetWeek)),
+    ...projectSet.shipped.map(project => enrich(project, 'shipped', project.week_number))
+  ];
+}
+
+function getProjectsForPlanning(targetWeekNumber = 'latest') {
+  const targetWeek = !targetWeekNumber || targetWeekNumber === 'latest'
+    ? getLatestWeekNumber()
+    : targetWeekNumber;
+
+  if (!targetWeek) {
+    return [];
+  }
+
+  return enrichProjectSet(
+    buildProjectSetAtWeek(getAllProjects(), targetWeek),
+    targetWeek
+  );
+}
+
+function getProjectsSnapshot(weekNumber) {
+  return getProjectsByWeek(weekNumber);
 }
 
 /**
@@ -997,7 +1030,9 @@ module.exports = {
   getLatestWeekNumber,
   cleanupProjectHistory,
   getProjectsForDashboard,
+  buildProjectSetAtWeek,
   getProjectsForPlanning,
+  getProjectsSnapshot,
   
   // 视图
   getAllViews,

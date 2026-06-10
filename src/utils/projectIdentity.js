@@ -6,9 +6,26 @@ function normalizeContractNo(value) {
     return normalizeIdentityPart(value).replace(/\s+/g, '');
 }
 
+const NON_CONTRACT_VALUES = new Set([
+    '',
+    '/',
+    '\u5f85\u4e0b\u5355',
+    '\u672a\u8bc4\u5ba1',
+    '\u7533\u8bf7\u4e2d',
+    '\u672a\u4e0b\u5355',
+    '\u6682\u65e0'
+]);
+
 function isFormalContractNo(value) {
     const contractNo = normalizeContractNo(value);
-    return /^[A-Z0-9]*DX[A-Z0-9][A-Z0-9-]*$/.test(contractNo);
+
+    if (NON_CONTRACT_VALUES.has(contractNo)) {
+        return false;
+    }
+
+    return /[A-Z]/.test(contractNo)
+        && /\d/.test(contractNo)
+        && /^[A-Z0-9._/-]+$/.test(contractNo);
 }
 
 function getUnreviewedProjectKey(project) {

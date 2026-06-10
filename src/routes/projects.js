@@ -12,12 +12,14 @@ const { matchBaseFilter } = require('../utils/baseUtils');
  * weekNumber=latest 或不传时，返回"最新周次 + 已移除有合同号历史记录"的合并结果
  */
 router.get('/', asyncHandler(async (req, res) => {
-    const { base, weekNumber } = req.query;
+    const { base, weekNumber, mode } = req.query;
 
     // 从数据库获取真实数据（支持周次过滤）
     let projects;
-    if (weekNumber && weekNumber !== 'latest') {
+    if (mode === 'planning') {
         projects = db.getProjectsForPlanning(weekNumber);
+    } else if (weekNumber && weekNumber !== 'latest') {
+        projects = db.getProjectsSnapshot(weekNumber);
     } else {
         projects = db.getProjectsForPlanning('latest');
     }

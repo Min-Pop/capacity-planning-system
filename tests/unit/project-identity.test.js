@@ -9,9 +9,25 @@ describe('project identity', () => {
     test.each([
         'DX2508-39HZ',
         'JSDX2508-85',
-        'AB12DX2026-001'
+        'AB12DX2026-001',
+        'HT2026-001',
+        'PO_2026/123',
+        'CN.2026-88'
     ])('recognizes formal contract %s', contractNo => {
         expect(isFormalContractNo(contractNo)).toBe(true);
+    });
+
+    test.each([
+        '\u5f85\u4e0b\u5355',
+        '\u672a\u8bc4\u5ba1',
+        '\u7533\u8bf7\u4e2d',
+        '\u672a\u4e0b\u5355',
+        '\u6682\u65e0',
+        'ONLYLETTERS',
+        '123456',
+        'HT#2026'
+    ])('rejects placeholder or malformed contract %s', contractNo => {
+        expect(isFormalContractNo(contractNo)).toBe(false);
     });
 
     test.each(['待下单', '未评审', '申请中', '/', '', null])(
