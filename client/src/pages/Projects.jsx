@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, Badge } from '../components/ui/Card';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * Projects 页面 - 科技风格项目列表
@@ -28,7 +27,7 @@ export function Projects() {
         params.append('weekNumber', filters.weekNumber);
             }
             
-            const response = await axios.get(`${API_BASE_URL}/projects?${params}`);
+            const response = await apiClient.get(`/projects?${params}`);
             setProjects(response.data.data || []);
     } catch (error) {
             console.error('获取项目失败:', error);

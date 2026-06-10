@@ -4,9 +4,8 @@
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import axios from 'axios';
+import { apiClient } from '../../../config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const MACHINE_TYPE_RULES = [
     { name: '超声波', keywords: ['超声波'] },
@@ -249,7 +248,7 @@ export function FilterBar({ values = {}, onChange }) {
 
     // 动态加载客户列表并按项目数排序
     useEffect(() => {
-        axios.get(`${API_BASE_URL}/projects?fields=customer,process_name`).then(res => {
+        apiClient.get('/projects?fields=customer,process_name').then(res => {
             if (res.data?.data) {
                 const projects = res.data.data;
 
@@ -275,7 +274,7 @@ export function FilterBar({ values = {}, onChange }) {
 
     // 动态加载周次版本列表
     useEffect(() => {
-        axios.get(`${API_BASE_URL}/projects/weekly-versions`).then(res => {
+        apiClient.get('/projects/weekly-versions').then(res => {
             if (res.data?.data) {
                 const versions = res.data.data;
                 const options = [

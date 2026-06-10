@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 import { Card, Button } from '../components/ui/Card';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const STAGE_KEYS = ['design', 'purchase', 'machine_install', 'elec_install', 'debug'];
 const STAGE_HEADERS = {
@@ -34,7 +33,7 @@ export function ManpowerCoefficientTable() {
     const fetchMachineTypes = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API_BASE_URL}/machine-types`);
+            const res = await apiClient.get('/machine-types');
             const types = res.data.data || [];
             setMachineTypes(types);
             // 初始化编辑数据
@@ -182,7 +181,7 @@ export function ManpowerCoefficientTable() {
         setSaving(true);
         setSaveStatus(null);
         try {
-            const res = await axios.put(`${API_BASE_URL}/machine-types/batch-coefficients`, { updates });
+            const res = await apiClient.put('/machine-types/batch-coefficients', { updates });
             if (res.data.success) {
                 setSaveStatus('success');
                 setHasChanges(false);

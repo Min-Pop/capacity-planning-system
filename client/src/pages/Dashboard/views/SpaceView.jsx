@@ -5,12 +5,11 @@
  */
 
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { apiClient } from '../../../config/api';
 import { ChartCard } from '../components/ChartCard';
 import { ChartRenderer } from '../components/ChartRenderer';
 import { calculateStage } from '../../../utils/stageUtils';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 // 机型分类规则
 const MACHINE_TYPE_RULES = [
@@ -128,7 +127,7 @@ export function SpaceView({ filters, refreshKey }) {
             const params = new URLSearchParams();
             if (filters.base && filters.base !== 'all') params.append('base', filters.base);
             if (filters.weekNumber) params.append('weekNumber', filters.weekNumber);
-            const projectsRes = await axios.get(`${API_BASE_URL}/projects?${params}`);
+            const projectsRes = await apiClient.get(`/projects?${params}`);
             const projects = projectsRes.data?.data || [];
 
             // 2. 按客户+机型+阶段筛选
@@ -152,7 +151,7 @@ export function SpaceView({ filters, refreshKey }) {
             // 3. 尝试获取场地配置数据
             let spaceRaw = [];
             try {
-                const spaceRes = await axios.get(`${API_BASE_URL}/space/analysis?year=${new Date().getFullYear()}`);
+                const spaceRes = await apiClient.get(`/space/analysis?year=${new Date().getFullYear()}`);
                 spaceRaw = spaceRes.data?.data?.data || [];
             } catch {
                 // 后端无数据

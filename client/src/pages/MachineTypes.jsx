@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, Input, Badge } from '../components/ui/Card';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * MachineTypes 页面 - 科技风格机型配置页
@@ -22,7 +21,7 @@ export function MachineTypes() {
     const fetchMachineTypes = async () => {
     setIsLoading(true);
     try {
-            const response = await axios.get(`${API_BASE_URL}/machine-types`);
+            const response = await apiClient.get('/machine-types');
             setMachineTypes(response.data.data || []);
     } catch (error) {
             console.error('获取机型失败:', error);
@@ -61,9 +60,9 @@ export function MachineTypes() {
             };
 
             if (editingId === 'new') {
-        await axios.post(`${API_BASE_URL}/machine-types`, data);
+        await apiClient.post('/machine-types', data);
             } else if (editingId) {
-        await axios.put(`${API_BASE_URL}/machine-types/${editingId}`, data);
+        await apiClient.put(`/machine-types/${editingId}`, data);
             }
 
             setEditingId(null);
@@ -80,7 +79,7 @@ export function MachineTypes() {
     if (!confirm('确定要删除这个机型吗？')) return;
 
     try {
-            await axios.delete(`${API_BASE_URL}/machine-types/${id}`);
+            await apiClient.delete(`/machine-types/${id}`);
             fetchMachineTypes();
     } catch (error) {
             console.error('删除失败:', error);
@@ -291,8 +290,8 @@ function KeywordTester() {
 
     const handleTest = async () => {
     try {
-            const response = await axios.post(
-        `${API_BASE_URL}/machine-types/test-match`,
+            const response = await apiClient.post(
+        '/machine-types/test-match',
         { text: testText }
             );
             setResult(response.data.data);

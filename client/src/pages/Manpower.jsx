@@ -1,12 +1,11 @@
 import { useEffect, useState, useMemo } from 'react';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 import { Card, Button, Select, Input, StatCard } from '../components/ui/Card';
 import { EChart } from '../components/charts/EChart';
 import { useManpowerAnalysis } from './Dashboard/hooks/useDashboardData';
 import { useAuthStore } from '../stores/auth';
 import { ManpowerCoefficientTable } from './ManpowerCoefficientTable';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 const BASE_OPTIONS = [
     { value: 'all', label: '全局总览' },
@@ -191,7 +190,7 @@ export function Manpower() {
                     const results = await Promise.all(
                         parentBases.map(async (b) => {
                             try {
-                                const res = await axios.get(`${API_BASE_URL}/manpower?base=${b}&month=${month}`);
+                                const res = await apiClient.get(`/manpower?base=${b}&month=${month}`);
                                 return { base: b, data: res.data.data || null };
                             } catch {
                                 return { base: b, data: null };
@@ -212,7 +211,7 @@ export function Manpower() {
         const fetchConfig = async () => {
             setConfigLoading(true);
             try {
-                const res = await axios.get(`${API_BASE_URL}/manpower?base=${base}&month=${month}`);
+                const res = await apiClient.get(`/manpower?base=${base}&month=${month}`);
                 setConfigData(res.data.data || null);
             } catch (e) {
                 setConfigData(null);
@@ -250,7 +249,7 @@ export function Manpower() {
         if (base === 'all') return;
         setSaveStatus('saving');
         try {
-            await axios.put(`${API_BASE_URL}/manpower`, {
+            await apiClient.put('/manpower', {
                 base,
                 month,
                 personnel: editForm.personnel,
