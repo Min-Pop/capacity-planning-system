@@ -4,11 +4,11 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import axios from 'axios';
+import { apiClient } from '../../../config/api';
 import { useAuthStore } from '../../../stores/auth';
 
-const API_BASE = '/api/dashboard';
-const STAGE_API_BASE = '/api/stage-manpower';
+const API_BASE = '/dashboard';
+const STAGE_API_BASE = '/stage-manpower';
 
 /**
  * 获取看板总览数据
@@ -23,7 +23,7 @@ export function useOverview(filters = {}) {
         setError(null);
         try {
             const params = new URLSearchParams(filters);
-            const response = await axios.get(`${API_BASE}/data?${params}`);
+            const response = await apiClient.get(`${API_BASE}/data?${params}`);
             if (response.data.success) {
                 setData(response.data.data);
             } else {
@@ -57,7 +57,7 @@ export function useStageStats(filters = {}) {
         setLoading(true);
         try {
             const params = new URLSearchParams(filters);
-            const response = await axios.get(`${STAGE_API_BASE}/stage-stats?${params}`);
+            const response = await apiClient.get(`${STAGE_API_BASE}/stage-stats?${params}`);
             if (response.data.success) {
                 setData(response.data.data);
             } else {
@@ -95,7 +95,7 @@ export function useManpowerAnalysis(filters = {}) {
         setError(null);
         try {
             const params = new URLSearchParams(filters);
-            const response = await axios.get(`/api/manpower/analysis/load?${params}`);
+            const response = await apiClient.get(`/manpower/analysis/load?${params}`);
             if (response.data.success) {
                 setData(response.data.data);
             } else {
@@ -134,7 +134,7 @@ export function useDelayRisks(filters = {}) {
         setLoading(true);
         try {
             const params = new URLSearchParams(filters);
-            const response = await axios.get(`${API_BASE}/delay-risks?${params}`);
+            const response = await apiClient.get(`${API_BASE}/delay-risks?${params}`);
             if (response.data.success) {
                 setData(response.data.data);
             } else {
@@ -166,7 +166,7 @@ export function useBaseComparison(filters = {}) {
         setLoading(true);
         try {
             const params = new URLSearchParams(filters);
-            const response = await axios.get(`${API_BASE}/base-comparison?${params}`);
+            const response = await apiClient.get(`${API_BASE}/base-comparison?${params}`);
             if (response.data.success) {
                 setData(response.data.data);
             } else {
@@ -197,7 +197,7 @@ export function useChartConfigs() {
     useEffect(() => {
         const fetchConfigs = async () => {
             try {
-                const response = await axios.get(`${API_BASE}/chart-configs`);
+                const response = await apiClient.get(`${API_BASE}/chart-configs`);
                 if (response.data.success) {
                     setData(response.data.data);
                 }
