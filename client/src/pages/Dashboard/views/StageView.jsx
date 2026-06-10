@@ -19,7 +19,8 @@ const STAGES = [
     { key: 'elec', label: '电装' },
     { key: 'debug', label: '调试' },
     { key: 'fat', label: 'FAT' },
-    { key: 'ship', label: '待出货' }
+    { key: 'ship', label: '待出货' },
+    { key: 'done', label: '已出货' }
 ];
 
 // 机型分类规则

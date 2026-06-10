@@ -8,7 +8,8 @@ function normalizeContractNo(value) {
 
 function isFormalContractNo(value) {
     const contractNo = normalizeContractNo(value);
-    return /^[A-Z0-9]*DX[A-Z0-9][A-Z0-9-]*$/.test(contractNo);
+    // 支持合同号中横杠出现在 DX 前后，要求 DX 后至少有一个有效字符
+    return /^[A-Z0-9-]*DX[A-Z0-9-]+$/.test(contractNo);
 }
 
 function getUnreviewedProjectKey(project) {
@@ -30,6 +31,23 @@ function getProjectIdentity(project) {
     return `unreviewed:${getUnreviewedProjectKey(project)}`;
 }
 
+function compareWeekNumbers(a, b) {
+    // 将周次字符串如 "2026-W13" 解析为数值进行比较，避免字符串排序问题
+    const parse = (week) => {
+        const match = String(week || '').match(/(\d{4})-W(\d+)/i);
+        if (match) {
+            return parseInt(match[1], 10) * 100 + parseInt(match[2], 10);
+        }
+        return String(week || '');
+    };
+    const pa = parse(a);
+    const pb = parse(b);
+    if (typeof pa === 'number' && typeof pb === 'number') {
+        return pa - pb;
+    }
+    return String(a || '').localeCompare(String(b || ''));
+}
+
 function buildCurrentProjectSet(projects, latestWeek) {
     const latestProjects = projects.filter(project => project.week_number === latestWeek);
     const latestContracts = new Set(
@@ -46,7 +64,7 @@ function buildCurrentProjectSet(projects, latestWeek) {
         if (latestContracts.has(contractNo)) return;
 
         const existing = shippedByContract.get(contractNo);
-        if (!existing || (project.week_number || '').localeCompare(existing.week_number || '') > 0) {
+        if (!existing || compareWeekNumbers(project.week_number, existing.week_number) > 0) {
             shippedByContract.set(contractNo, project);
         }
     });
