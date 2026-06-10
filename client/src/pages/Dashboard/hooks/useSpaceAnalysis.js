@@ -3,9 +3,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
-
-const API_BASE = 'http://localhost:3004/api';
+import { apiClient } from '../../../config/api';
 
 export function useSpaceAnalysis({ year, base } = {}) {
     const [data, setData] = useState([]);
@@ -18,10 +16,10 @@ export function useSpaceAnalysis({ year, base } = {}) {
         setError(null);
         try {
             const [analysisRes, configRes] = await Promise.all([
-                axios.get(`${API_BASE}/space/analysis`, {
+                apiClient.get('/space/analysis', {
                     params: { year, base }
                 }),
-                axios.get(`${API_BASE}/space/config`, {
+                apiClient.get('/space/config', {
                     params: { year }
                 })
             ]);

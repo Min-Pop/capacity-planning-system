@@ -1,8 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Card, Button, Select } from '../components/ui/Card';
-import axios from 'axios';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+import { API_BASE_URL, apiClient } from '../config/api';
 
 /**
  * Import 页面 - 科技风格数据导入页
@@ -40,7 +38,7 @@ export function Import() {
     const fetchImportHistory = async () => {
     setIsLoadingHistory(true);
     try {
-            const response = await axios.get(`${API_BASE_URL}/upload-real/history`);
+            const response = await apiClient.get('/upload-real/history');
             if (response.data.success) {
                 const history = response.data.data || [];
                 setImportHistory(history);
@@ -89,7 +87,7 @@ export function Import() {
     setError(null);
 
     try {
-            const response = await axios.post(`${API_BASE_URL}/upload-real/clear-by-week`, {
+            const response = await apiClient.post('/upload-real/clear-by-week', {
         weekNumber
             });
 
@@ -117,7 +115,7 @@ export function Import() {
     setError(null);
 
     try {
-            const response = await axios.post(`${API_BASE_URL}/upload-real/clear-all`, {
+            const response = await apiClient.post('/upload-real/clear-all', {
         confirm: 'yes'
             });
 
@@ -143,7 +141,7 @@ export function Import() {
             return;
         }
         try {
-            const response = await axios.post(`${API_BASE_URL}/upload-real/clear-by-week`, { weekNumber });
+            const response = await apiClient.post('/upload-real/clear-by-week', { weekNumber });
             if (response.data.success) {
                 setSuccess(`已删除周次 ${weekNumber} 的数据`);
                 fetchImportHistory();
@@ -180,7 +178,7 @@ export function Import() {
             formData.append('file', file);
 
             const endpoint = useRealParser ? '/upload-real/analyze-real' : '/upload/analyze';
-            const response = await axios.post(`${API_BASE_URL}${endpoint}`, formData, {
+            const response = await apiClient.post(endpoint, formData, {
         headers: {
                     'Content-Type': 'multipart/form-data',
         },
@@ -229,7 +227,7 @@ export function Import() {
 
     try {
             const endpoint = useRealParser ? '/upload-real/confirm-real' : '/upload/confirm';
-            const response = await axios.post(`${API_BASE_URL}${endpoint}`, {
+            const response = await apiClient.post(endpoint, {
         tempId: analysisResult.data.tempId,
         weekNumber,
         selectedSheets

@@ -1,9 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import axios from 'axios';
-
-// API 基础 URL
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
+import { apiClient } from '../config/api';
 
 /**
  * Auth Store - 认证状态管理
@@ -28,15 +25,15 @@ export const useAuthStore = create(
         set({ isLoading: true, error: null });
         
         try {
-                    const response = await axios.post(`${API_BASE_URL}/auth/login`, {
+                    const response = await apiClient.post('/auth/login', {
             username,
             password
                     });
                     
                     const { user, token } = response.data.data;
                     
-                    // 设置 axios 默认 headers
-                    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+                    // 设置 API 客户端默认 headers
+                    apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
                     
                     set({
             user,
@@ -59,8 +56,8 @@ export const useAuthStore = create(
        * 登出
        */
             logout: () => {
-        // 清除 axios headers
-        delete axios.defaults.headers.common['Authorization'];
+        // 清除 API 客户端 headers
+        delete apiClient.defaults.headers.common['Authorization'];
         
         set({
                     user: null,
@@ -100,7 +97,7 @@ export const useAuthStore = create(
             }),
             onRehydrateStorage: () => (state, error) => {
         if (state?.token) {
-                    axios.defaults.headers.common['Authorization'] = `Bearer ${state.token}`;
+                    apiClient.defaults.headers.common['Authorization'] = `Bearer ${state.token}`;
         }
         // 标记 hydration 完成，让需要认证的请求知道 token 已恢复
         useAuthStore.getState().setHasHydrated(true);
@@ -112,5 +109,5 @@ export const useAuthStore = create(
 // 初始化时设置 token（处理非持久化场景）
 const token = useAuthStore.getState().token;
 if (token) {
-    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 }

@@ -1,8 +1,7 @@
 import { create } from 'zustand';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 import { useAuthStore } from './auth';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * Dashboard Store - 看板数据状态管理
@@ -79,12 +78,12 @@ export const useDashboardStore = create((set, get) => ({
             // 检查 token 是否已恢复（避免 401）
             const token = useAuthStore.getState().token;
             const requests = [
-        axios.get(`${API_BASE_URL}/stats/phase?${params}`),
-        axios.get(`${API_BASE_URL}/projects?${params}`)
+        apiClient.get(`/stats/phase?${params}`),
+        apiClient.get(`/projects?${params}`)
             ];
             // views 需要认证，仅在 token 存在时请求
             if (token) {
-        requests.push(axios.get(`${API_BASE_URL}/views`));
+        requests.push(apiClient.get('/views'));
             }
             
             // 使用 allSettled 避免单个失败影响其他请求
@@ -120,7 +119,7 @@ export const useDashboardStore = create((set, get) => ({
         params.append('base', filters.base);
             }
             
-            const response = await axios.get(`${API_BASE_URL}/manpower?${params}`);
+            const response = await apiClient.get(`/manpower?${params}`);
             
             set(state => ({
         chartData: {
@@ -151,7 +150,7 @@ export const useDashboardStore = create((set, get) => ({
    */
     saveView: async (view) => {
     try {
-            const response = await axios.post(`${API_BASE_URL}/views`, view);
+            const response = await apiClient.post('/views', view);
             const newView = response.data.data;
             
             set(state => ({
@@ -174,7 +173,7 @@ export const useDashboardStore = create((set, get) => ({
    */
     updateView: async (viewId, updates) => {
     try {
-            const response = await axios.put(`${API_BASE_URL}/views/${viewId}`, updates);
+            const response = await apiClient.put(`/views/${viewId}`, updates);
             const updatedView = response.data.data;
             
             set(state => ({
@@ -197,7 +196,7 @@ export const useDashboardStore = create((set, get) => ({
    */
     deleteView: async (viewId) => {
     try {
-            await axios.delete(`${API_BASE_URL}/views/${viewId}`);
+            await apiClient.delete(`/views/${viewId}`);
             
             set(state => ({
         views: state.views.filter(v => v.id !== viewId),

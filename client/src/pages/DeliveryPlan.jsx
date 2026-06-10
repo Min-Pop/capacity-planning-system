@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, Input, Select, MultiSelect } from '../components/ui/Card';
 import { calculateStage } from '../utils/stageUtils';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * 交付计划看板页面 - 展示项目各阶段计划
@@ -41,7 +40,7 @@ export function DeliveryPlan() {
         params.append('weekNumber', weekNumber);
             }
             
-            const response = await axios.get(`${API_BASE_URL}/projects?${params}`);
+            const response = await apiClient.get(`/projects?${params}`);
             setProjects(response.data.data || []);
     } catch (error) {
             console.error('获取项目失败:', error);
@@ -53,7 +52,7 @@ export function DeliveryPlan() {
     useEffect(() => {
         const initialize = async () => {
             try {
-                const response = await axios.get(`${API_BASE_URL}/projects/weekly-versions`);
+                const response = await apiClient.get('/projects/weekly-versions');
                 const versions = response.data?.data || [];
                 const weeks = versions
                     .map(version => version.week_number)
@@ -77,7 +76,7 @@ export function DeliveryPlan() {
     setHistoryLoading(true);
     setSelectedProject(project);
     try {
-            const response = await axios.get(`${API_BASE_URL}/projects/${project.id}/history`);
+            const response = await apiClient.get(`/projects/${project.id}/history`);
             setProjectHistory(response.data.data);
     } catch (error) {
             console.error('获取项目历史失败:', error);

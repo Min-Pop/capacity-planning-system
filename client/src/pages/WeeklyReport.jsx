@@ -1,8 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Card, Button, Select } from '../components/ui/Card';
-import axios from 'axios';
+import { apiClient } from '../config/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3004/api';
 
 /**
  * WeeklyReport 页面 - 周报系统
@@ -19,7 +18,7 @@ export function WeeklyReport() {
     useEffect(() => {
     const fetchWeeks = async () => {
             try {
-        const response = await axios.get(`${API_BASE_URL}/week-data/list`);
+        const response = await apiClient.get('/week-data/list');
         const weekData = response.data.data || [];
         const weekList = weekData.map(w => w.weekNumber || w).filter(w => w !== '未知');
         setWeeks(weekList);
@@ -47,7 +46,7 @@ export function WeeklyReport() {
 
     setIsLoading(true);
     try {
-            const response = await axios.post(`${API_BASE_URL}/week-data/compare`, {
+            const response = await apiClient.post('/week-data/compare', {
         base_week: baseWeek,
         compare_week: compareWeek
             });
