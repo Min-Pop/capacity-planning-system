@@ -19,6 +19,7 @@ const STAGES = [
     { key: 'elec', label: '电装' },
     { key: 'debug', label: '调试' },
     { key: 'fat', label: 'FAT' },
+    { key: 'packing', label: '打包中' },
     { key: 'ship', label: '待出货' },
     { key: 'done', label: '已出货' }
 ];

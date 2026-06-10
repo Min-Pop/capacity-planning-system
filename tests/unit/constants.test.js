@@ -71,9 +71,10 @@ describe('Business Constants', () => {
 
   test('should export PRODUCTION_STAGES', () => {
     expect(business.PRODUCTION_STAGES).toBeDefined();
-    expect(business.PRODUCTION_STAGES).toHaveLength(7);
+    expect(business.PRODUCTION_STAGES).toHaveLength(10);
     expect(business.PRODUCTION_STAGES[0].code).toBe('design');
     expect(business.PRODUCTION_STAGES[3].code).toBe('machine');
+    expect(business.PRODUCTION_STAGES.map(stage => stage.code)).toContain('packing');
   });
 
   test('should export BASES', () => {

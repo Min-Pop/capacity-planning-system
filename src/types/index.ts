@@ -52,7 +52,10 @@ export type ProductionStage =
   | 'machine' 
   | 'elec' 
   | 'debug' 
-  | 'ship';
+  | 'fat'
+  | 'packing'
+  | 'ship'
+  | 'done';
 
 /** 项目状态 */
 export type ProjectStatus = 'pending' | 'ongoing' | 'completed' | 'delayed';

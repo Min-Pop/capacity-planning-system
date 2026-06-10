@@ -23,7 +23,9 @@ function calculateStage(project, referenceDate = new Date()) {
     });
 
     // 计划发货日期只用于逾期判断，不能证明已经实际出货。
-    if (reached(project.ship_ready_date, project.pack_end, project.fat_end)) return 'ship';
+    // 待出货只统计已明确满足发货条件的项目；FAT/打包完成但未满足发货条件时归为打包中。
+    if (reached(project.ship_ready_date)) return 'ship';
+    if (reached(project.pack_end, project.fat_end)) return 'packing';
     if (reached(project.fat_start, project.debug_end)) return 'fat';
     if (reached(project.debug_start, project.elec_install_end)) return 'debug';
     if (reached(project.elec_install_start, project.machine_install_end)) return 'elec';
@@ -54,6 +56,7 @@ const STAGE_LABELS = {
     elec: '电装中',
     debug: '调试中',
     fat: 'FAT中',
+    packing: '打包中',
     ship: '待出货',
     done: '已出货'
 };
@@ -69,6 +72,7 @@ const STAGE_COLORS = {
     elec: '#8b5cf6',
     debug: '#00ff88',
     fat: '#ff3366',
+    packing: '#f97316',
     ship: '#64748b',
     done: '#475569'
 };

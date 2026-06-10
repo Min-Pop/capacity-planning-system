@@ -41,6 +41,7 @@ function getStageStatsForPreview(projects, referenceDate = new Date()) {
     elec: 0,        // 电装中
     debug: 0,       // 调试中
     fat: 0,         // FAT中
+    packing: 0,     // packing
     ship: 0,        // 待发货
     done: 0         // 已发货
   };

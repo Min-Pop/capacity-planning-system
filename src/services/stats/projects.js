@@ -32,6 +32,7 @@ function getProjectsByStage(params) {
         elec: [],
         debug: [],
         fat: [],
+        packing: [],
         ship: [],
         done: []
     };

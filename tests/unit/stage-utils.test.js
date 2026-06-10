@@ -63,7 +63,7 @@ describe('planned stage calculation', () => {
     });
 });
 
-describe('stage coverage — all 9 stages must be reachable', () => {
+describe('stage coverage — all 10 stages must be reachable', () => {
     const today = new Date('2026-06-08T12:00:00+08:00');
 
     test('pending_design — no BOM date', () => {
@@ -141,6 +141,21 @@ describe('stage coverage — all 9 stages must be reachable', () => {
         }, today)).toBe('ship');
     });
 
+    test('packing — FAT done but not ready to ship', () => {
+        expect(calculateStage({
+            design_end: '2026-04-01',
+            purchase_end: '2026-04-15',
+            machine_install_start: '2026-05-01',
+            machine_install_end: '2026-05-10',
+            elec_install_start: '2026-05-15',
+            elec_install_end: '2026-05-20',
+            debug_start: '2026-05-25',
+            debug_end: '2026-06-01',
+            fat_start: '2026-06-02',
+            fat_end: '2026-06-05'
+        }, today)).toBe('packing');
+    });
+
     test('done — lifecycle_status shipped', () => {
         expect(calculateStage({
             lifecycle_status: 'shipped',
@@ -163,6 +178,7 @@ describe('mutual exclusivity — every project lands in exactly one stage', () =
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15' }, // elec
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25' }, // debug
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02' }, // fat
+            { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02', fat_end: '2026-06-05' }, // packing
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02', fat_end: '2026-06-05', ship_ready_date: '2026-06-06' }, // ship
             { lifecycle_status: 'shipped' }                                               // done
         ];
@@ -183,6 +199,7 @@ describe('mutual exclusivity — every project lands in exactly one stage', () =
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15' },
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25' },
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02' },
+            { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02', fat_end: '2026-06-05' },
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02', fat_end: '2026-06-05', ship_ready_date: '2026-06-06' },
             { lifecycle_status: 'shipped' }
         ];
@@ -195,6 +212,7 @@ describe('mutual exclusivity — every project lands in exactly one stage', () =
             purchase: stages.filter(s => s === 'purchase').length,
             machine_elec: stages.filter(s => ['machine', 'elec'].includes(s)).length,
             debug_fat: stages.filter(s => ['debug', 'fat'].includes(s)).length,
+            packing: stages.filter(s => s === 'packing').length,
             ship_done: stages.filter(s => ['ship', 'done'].includes(s)).length
         };
 
@@ -204,6 +222,7 @@ describe('mutual exclusivity — every project lands in exactly one stage', () =
 
     test('no project is counted in more than one mutually-exclusive group', () => {
         const projects = [
+            { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02', fat_end: '2026-06-05' },
             { design_end: '2026-04-01', purchase_end: '2026-04-15', machine_install_start: '2026-05-01', machine_install_end: '2026-05-10', elec_install_start: '2026-05-15', elec_install_end: '2026-05-20', debug_start: '2026-05-25', debug_end: '2026-06-01', fat_start: '2026-06-02', fat_end: '2026-06-05', ship_ready_date: '2026-06-06' },
             { lifecycle_status: 'shipped' }
         ];
@@ -217,6 +236,7 @@ describe('mutual exclusivity — every project lands in exactly one stage', () =
                 stage === 'purchase',
                 ['machine', 'elec'].includes(stage),
                 ['debug', 'fat'].includes(stage),
+                stage === 'packing',
                 ['ship', 'done'].includes(stage)
             ].filter(Boolean).length;
             expect(groupMatches).toBe(1);
