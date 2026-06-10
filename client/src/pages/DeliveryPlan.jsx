@@ -333,7 +333,7 @@ export function DeliveryPlan() {
 
             {/* 交付计划表格 */}
             <Card glow className="overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
                     <table className="tech-table text-xs delivery-plan-table">
             <thead>
                             <tr className="bg-[rgba(0,212,255,0.05)]">
