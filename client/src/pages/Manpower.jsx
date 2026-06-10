@@ -47,6 +47,14 @@ const PERSONNEL_KEYS = [
     { key: 'debugger', label: '调试工', stage: 'debug' }
 ];
 
+const MANPOWER_STAGES = PERSONNEL_KEYS.map(item => ({
+    key: item.stage,
+    label: STAGE_LABELS[item.stage],
+    personnelKey: item.key,
+    personnelLabel: item.label,
+    color: STAGE_COLORS[item.stage]
+}));
+
 function getCurrentMonth() {
     return new Date().toISOString().slice(0, 7);
 }
@@ -60,11 +68,11 @@ function formatValue(value) {
  * 构建人力负荷 combo 图配置
  * 堆叠柱状图展示各阶段每日需求 + 折线展示可用配置
  */
-function buildManpowerChartOption(timeSeriesData, available, granularity) {
+function buildManpowerChartOption(timeSeriesData, available, granularity, visibleStages) {
     if (!timeSeriesData?.length) return null;
 
     const dates = timeSeriesData.map(d => d.date);
-    const stages = ['design', 'purchase', 'machine', 'elec', 'debug'];
+    const stages = visibleStages?.length ? visibleStages : ['design', 'purchase', 'machine', 'elec', 'debug'];
 
     // 每个阶段的 bar series（堆叠）
     const stageSeries = stages.map(stage => ({
@@ -167,6 +175,8 @@ export function Manpower() {
     const [configData, setConfigData] = useState(null);
     const [allConfigs, setAllConfigs] = useState([]);
     const [saveStatus, setSaveStatus] = useState(null);
+    const [activeStage, setActiveStage] = useState('machine');
+    const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
 
     const { data, loading, error } = useManpowerAnalysis({
         base,
@@ -257,6 +267,7 @@ export function Manpower() {
             });
             setSaveStatus('success');
             setIsEditing(false);
+            setConfigDrawerOpen(false);
             setRefreshTick(prev => prev + 1);
             setTimeout(() => setSaveStatus(null), 2000);
         } catch (e) {
@@ -270,12 +281,13 @@ export function Manpower() {
         0
     );
     const totalMaxDemand = Object.values(summary).reduce((s, v) => s + (v?.max || 0), 0);
+    const activeStageConfig = MANPOWER_STAGES.find(stage => stage.key === activeStage) || MANPOWER_STAGES[0];
 
     // 图表配置
     const chartOption = useMemo(() => {
         if (!data?.timeSeriesData) return null;
-        return buildManpowerChartOption(data.timeSeriesData, data.available || {}, granularity);
-    }, [data, granularity]);
+        return buildManpowerChartOption(data.timeSeriesData, data.available || {}, granularity, [activeStage]);
+    }, [data, granularity, activeStage]);
 
     return (
         <div className="space-y-6">
@@ -287,8 +299,8 @@ export function Manpower() {
                 </div>
                 <div className="flex items-center gap-2">
                     {canEdit && base !== 'all' && (
-                        <Button variant={isEditing ? 'secondary' : 'primary'} onClick={() => setIsEditing(v => !v)}>
-                            {isEditing ? '取消编辑' : '✏️ 编辑配置'}
+                        <Button variant="primary" onClick={() => { setConfigDrawerOpen(true); setIsEditing(true); }}>
+                            阶段配置
                         </Button>
                     )}
                     <Button onClick={() => setRefreshTick(prev => prev + 1)}>
@@ -302,7 +314,7 @@ export function Manpower() {
                 <div className="flex flex-wrap gap-4 items-end">
                     <div className="w-44">
                         <label className="block text-sm text-[#94a3b8] mb-2 font-medium">范围</label>
-                        <Select value={base} onChange={(e) => { setBase(e.target.value); setIsEditing(false); }}>
+                        <Select value={base} onChange={(e) => { setBase(e.target.value); setIsEditing(false); setConfigDrawerOpen(false); }}>
                             {BASE_OPTIONS.map(option => (
                                 <option key={option.value} value={option.value}>{option.label}</option>
                             ))}
@@ -311,7 +323,7 @@ export function Manpower() {
 
                     <div className="w-44">
                         <label className="block text-sm text-[#94a3b8] mb-2 font-medium">月份</label>
-                        <Input type="month" value={month} onChange={(e) => { setMonth(e.target.value); setIsEditing(false); }} />
+                        <Input type="month" value={month} onChange={(e) => { setMonth(e.target.value); setIsEditing(false); setConfigDrawerOpen(false); }} />
                     </div>
 
                     <div className="w-44">
@@ -377,10 +389,64 @@ export function Manpower() {
             </div>
 
             {/* 图表 + 配置 */}
+            {/* MANPOWER_STAGE_SUMMARY */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
+                {MANPOWER_STAGES.map(stage => {
+                    const info = summary[stage.key] || {};
+                    const availableCount = Number(configData?.personnel?.[stage.personnelKey] ?? editForm.personnel?.[stage.personnelKey] ?? info.available ?? 0);
+                    const loadRate = Number(info.loadRate || 0);
+                    const isActive = activeStage === stage.key;
+                    const isOver = loadRate > 100;
+
+                    return (
+                        <button
+                            key={stage.key}
+                            type="button"
+                            onClick={() => setActiveStage(stage.key)}
+                            className={`text-left rounded-lg border p-4 transition-colors ${isActive ? 'border-[#00d4ff] bg-[rgba(0,212,255,0.10)]' : 'border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] hover:border-[rgba(0,212,255,0.35)]'}`}
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: stage.color }} />
+                                    {stage.label}
+                                </span>
+                                <span className={`text-xs ${isOver ? 'text-[#ff3366]' : 'text-[#00ff88]'}`}>{loadRate}%</span>
+                            </div>
+                            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                <div>
+                                    <div className="text-[#64748b]">峰值</div>
+                                    <div className="text-[#e2e8f0] font-medium">{formatValue(info.max)}</div>
+                                </div>
+                                <div>
+                                    <div className="text-[#64748b]">配置</div>
+                                    <div className="text-[#e2e8f0] font-medium">{formatValue(availableCount)}</div>
+                                </div>
+                                <div>
+                                    <div className="text-[#64748b]">平均</div>
+                                    <div className="text-[#e2e8f0] font-medium">{formatValue(info.avg)}</div>
+                                </div>
+                                <div>
+                                    <div className="text-[#64748b]">超载</div>
+                                    <div className={isOver ? 'text-[#ff3366] font-medium' : 'text-[#94a3b8]'}>{info.overloadDays || 0}天</div>
+                                </div>
+                            </div>
+                            {canEdit && base !== 'all' && (
+                                <span
+                                    className="mt-3 inline-flex text-xs text-[#00d4ff]"
+                                    onClick={(event) => { event.stopPropagation(); setActiveStage(stage.key); setConfigDrawerOpen(true); setIsEditing(true); }}
+                                >
+                                    配置
+                                </span>
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 {/* 左侧：负荷趋势图 */}
                 <div className="xl:col-span-2">
-                    <Card title={`人力负荷趋势 (${GRANULARITY_OPTIONS.find(g => g.value === granularity)?.label})`} icon="📊" glow>
+                    <Card title={`${activeStageConfig.label}负荷趋势 (${GRANULARITY_OPTIONS.find(g => g.value === granularity)?.label})`} icon="📊" glow>
                         {loading ? (
                             <div className="text-[#64748b] py-10 text-center">加载中...</div>
                         ) : !chartOption ? (
@@ -590,6 +656,70 @@ export function Manpower() {
 
             {/* 机型系数配置 */}
             <ManpowerCoefficientTable />
+
+            {configDrawerOpen && base !== 'all' && (
+                <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={() => { setConfigDrawerOpen(false); setIsEditing(false); }}>
+                    <aside className="h-full w-full max-w-md overflow-y-auto border-l border-[rgba(255,255,255,0.12)] bg-[#0f172a] p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+                        <div className="flex items-start justify-between gap-4">
+                            <div>
+                                <div className="text-xs text-[#64748b]">配置优先级</div>
+                                <h2 className="mt-1 text-xl font-bold text-white">{activeStageConfig.label}配置</h2>
+                            </div>
+                            <Button variant="secondary" onClick={() => { setConfigDrawerOpen(false); setIsEditing(false); }}>关闭</Button>
+                        </div>
+
+                        <div className="mt-4 rounded-lg border border-[rgba(0,212,255,0.18)] bg-[rgba(0,212,255,0.06)] p-3 text-xs text-[#94a3b8]">
+                            阶段默认配置 / 设备类别覆盖 / 单机型覆盖。当前抽屉保存基地阶段默认配置；单机型覆盖继续在下方系数表维护。
+                        </div>
+
+                        <div className="mt-5 space-y-3">
+                            {MANPOWER_STAGES.map(stage => {
+                                const isActive = stage.key === activeStage;
+                                return (
+                                    <button
+                                        key={stage.key}
+                                        type="button"
+                                        onClick={() => setActiveStage(stage.key)}
+                                        className={`w-full rounded-lg border p-3 text-left transition-colors ${isActive ? 'border-[#00d4ff] bg-[rgba(0,212,255,0.10)]' : 'border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)]'}`}
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-sm font-medium text-white">{stage.label}</span>
+                                            <span className="text-xs text-[#64748b]">{stage.personnelLabel}</span>
+                                        </div>
+                                        <div className="mt-2">
+                                            <Input
+                                                type="number"
+                                                min={0}
+                                                value={editForm.personnel[stage.personnelKey] ?? 0}
+                                                onChange={(e) => setEditForm(prev => ({
+                                                    ...prev,
+                                                    personnel: { ...prev.personnel, [stage.personnelKey]: Number(e.target.value) }
+                                                }))}
+                                            />
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="mt-5">
+                            <label className="block text-xs text-[#94a3b8] mb-1">备注</label>
+                            <Input
+                                value={editForm.notes}
+                                onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
+                                placeholder="配置说明"
+                            />
+                        </div>
+
+                        <div className="mt-6 flex justify-end gap-2">
+                            <Button variant="secondary" onClick={() => { setConfigDrawerOpen(false); setIsEditing(false); }}>取消</Button>
+                            <Button onClick={handleSave} disabled={saveStatus === 'saving'}>
+                                {saveStatus === 'saving' ? '保存中...' : '保存配置'}
+                            </Button>
+                        </div>
+                    </aside>
+                </div>
+            )}
         </div>
     );
 }

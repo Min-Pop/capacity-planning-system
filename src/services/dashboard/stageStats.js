@@ -191,6 +191,7 @@ function calculatePeriodStats(projects, period, base) {
         elec: 0,
         debug: 0,
         fat: 0,
+        packing: 0,
         ship: 0,
         done: 0,
         total: 0

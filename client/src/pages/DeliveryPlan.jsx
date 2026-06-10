@@ -140,6 +140,7 @@ export function DeliveryPlan() {
         'elec': ['elec'],
         'debug': ['debug'],
         'fat': ['fat'],
+        'packing': ['packing'],
         'ship': ['ship'],
         'done': ['done']
             };
@@ -328,6 +329,7 @@ export function DeliveryPlan() {
                             <option value="elec">电装中</option>
                             <option value="debug">调试中</option>
                             <option value="fat">FAT中</option>
+                            <option value="packing">打包中</option>
                             <option value="ship">待发货</option>
                             <option value="done">已出货</option>
             </Select>
@@ -337,7 +339,7 @@ export function DeliveryPlan() {
             </Card>
 
             {/* 统计卡片（互斥分组，每个项目只计入一个阶段，总和等于总项目数） */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-11 gap-3">
         <Card variant="primary" className="p-3">
                     <div className="text-xs text-[#94a3b8]">总项目数</div>
                     <div className="text-2xl font-bold text-white">{filteredProjects.length}</div>
@@ -382,6 +384,12 @@ export function DeliveryPlan() {
                     <div className="text-xs text-[#94a3b8]">FAT中</div>
                     <div className="text-2xl font-bold text-[#ff3366]">
             {filteredProjects.filter(p => calculateStage(p) === 'fat').length}
+                    </div>
+        </Card>
+        <Card variant="warning" className="p-3">
+                    <div className="text-xs text-[#94a3b8]">打包中</div>
+                    <div className="text-2xl font-bold text-[#f97316]">
+            {filteredProjects.filter(p => calculateStage(p) === 'packing').length}
                     </div>
         </Card>
         <Card variant="warning" className="p-3">

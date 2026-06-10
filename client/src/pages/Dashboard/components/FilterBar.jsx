@@ -31,6 +31,7 @@ const STAGE_OPTIONS = [
     { value: 'machine', label: '机装' },
     { value: 'elec', label: '电装' },
     { value: 'debug', label: '调试' },
+    { value: 'packing', label: '打包中' },
     { value: 'ship', label: '出货' }
 ];
 

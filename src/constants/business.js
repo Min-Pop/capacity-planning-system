@@ -11,7 +11,10 @@ const PRODUCTION_STAGES = [
     { code: 'machine', name: '机装', color: '#10b981', icon: '🔧' },
     { code: 'elec', name: '电装', color: '#06b6d4', icon: '⚡' },
     { code: 'debug', name: '调试', color: '#ec4899', icon: '🔬' },
+    { code: 'fat', name: 'FAT', color: '#14b8a6', icon: 'FAT' },
+    { code: 'packing', name: '???', color: '#f97316', icon: 'PKG' },
     { code: 'ship', name: '出货', color: '#6366f1', icon: '🚚' },
+    { code: 'done', name: '???', color: '#475569', icon: 'DONE' },
 ];
 
 /** 基地配置 */
