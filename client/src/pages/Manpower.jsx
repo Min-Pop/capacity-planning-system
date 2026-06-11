@@ -84,9 +84,12 @@ function buildManpowerChartOption(timeSeriesData, available, granularity, visibl
         barMaxWidth: granularity === 'day' ? 12 : 24,
         label: {
             show: true,
-            position: 'insideTop',
+            position: 'top',
+            distance: 4,
             color: '#e2e8f0',
             fontSize: 10,
+            textBorderColor: '#020617',
+            textBorderWidth: 2,
             formatter: ({ value }) => {
                 const num = Number(value || 0);
                 if (num <= 0) return '';
