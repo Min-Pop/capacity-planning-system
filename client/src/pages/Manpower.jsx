@@ -83,7 +83,15 @@ function buildManpowerChartOption(timeSeriesData, available, granularity, visibl
         itemStyle: { color: STAGE_COLORS[stage] },
         barMaxWidth: granularity === 'day' ? 12 : 24,
         label: {
-            show: false
+            show: true,
+            position: 'insideTop',
+            color: '#e2e8f0',
+            fontSize: 10,
+            formatter: ({ value }) => {
+                const num = Number(value || 0);
+                if (num <= 0) return '';
+                return Number.isInteger(num) ? String(num) : num.toFixed(1);
+            }
         }
     }));
 
