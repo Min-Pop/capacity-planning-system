@@ -27,7 +27,7 @@ export function Login() {
     const result = await login(formData.username, formData.password);
     
     if (result.success) {
-            navigate('/');
+            navigate('/dashboard');
     }
     };
     
@@ -50,10 +50,10 @@ export function Login() {
             <span className="text-4xl">⚡</span>
                     </div>
                     <h1 className="text-3xl font-bold text-gradient mb-2">
-            产能规划系统
+            数据看板工具
                     </h1>
                     <p className="text-[#64748b] tracking-wider uppercase text-sm">
-            Capacity Planning System
+            Personal Dashboard Workspace
                     </p>
         </div>
         
@@ -144,7 +144,7 @@ export function Login() {
         
         {/* 版权 */}
         <p className="mt-8 text-center text-xs text-[#475569]">
-                    © 2026 产能规划与人力匹配看板系统 v2.0
+                    © 2026 个人数据看板工具
         </p>
             </div>
     </div>
