@@ -111,7 +111,7 @@ function generateOption(config, data) {
             itemWidth: 12,
             itemHeight: 12
         },
-        grid: { left: '3%', right: '4%', bottom: '36px', top: '36px', containLabel: true }
+        grid: { left: '3%', right: '4%', bottom: '36px', top: '52px', containLabel: true }
     };
 
     switch (chartType) {
@@ -309,8 +309,15 @@ function generateComboOption(config, data, baseOption) {
                 label: {
                     show: true,
                     position: 'top',
-                    color: '#e2e8f0',
-                    fontSize: 10,
+                    distance: 6,
+                    color: '#ffffff',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                    borderColor: 'rgba(255, 255, 255, 0.18)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    padding: [2, 4],
                     formatter: (params) => {
                         const val = params.value;
                         if (val >= 10000) return (val / 10000).toFixed(1) + '万';
