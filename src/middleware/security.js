@@ -12,7 +12,9 @@ function securityHeaders(req, res, next) {
     // XSS 保护
     res.setHeader('X-XSS-Protection', '1; mode=block');
     // 强制 HTTPS
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     // 内容安全策略 - 开发阶段放宽限制
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net unpkg.com; style-src 'self' 'unsafe-inline' cdn.jsdelivr.net fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' cdn.jsdelivr.net fonts.gstatic.com; connect-src 'self' localhost:* 127.0.0.1:*;");
     // 限制 referrer 信息
